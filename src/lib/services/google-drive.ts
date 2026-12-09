@@ -337,14 +337,14 @@ const getCachedScriptBank = unstable_cache(
   ["bank-naskah-drive-catalog"],
   {
     tags: [BANK_NASKAH_CACHE_TAG],
-    revalidate: 86400,
+    revalidate: 3600,
   }
 );
 
 /**
  * Mengambil katalog naskah PDF dari Google Drive API v3 untuk 4 kategori baku.
  * - Prioritas Folder ID: `overrideFolderId` -> `app_settings.drive_root_folder_id` -> `GOOGLE_DRIVE_ROOT_FOLDER_ID`
- * - Di-cache 24 jam dengan tag `'bank-naskah'` (diperbarui otomatis harian atau manual dari `/admin`).
+ * - Di-cache 1 jam (3600 detik) dengan tag `'bank-naskah'` agar otomatis segar saat diakses atau lewat `/admin`.
  */
 export async function getScriptBankCatalog(
   overrideFolderId?: string

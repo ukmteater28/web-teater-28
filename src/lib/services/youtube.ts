@@ -331,14 +331,14 @@ const getCachedYouTubePlaylists = unstable_cache(
   ["youtube-playlists-feed-v2"],
   {
     tags: [YOUTUBE_CACHE_TAG],
-    revalidate: 86400,
+    revalidate: 3600,
   }
 );
 
 /**
  * Mengambil daftar video pementasan dari playlist resmi UKM Teater 28.
  * - Prioritas Playlist ID: `overridePlaylistIds` -> `app_settings.youtube_playlist_ids` -> `YOUTUBE_PLAYLIST_IDS` (.env)
- * - Di-cache 24 jam dengan tag `'youtube-playlists'` (diperbarui otomatis harian atau manual dari `/admin`).
+ * - Di-cache 1 jam (3600 detik) dengan tag `'youtube-playlists'` agar otomatis segar saat diakses atau lewat `/admin`.
  * - Fallback aman bila `YOUTUBE_API_KEY` belum diset di `.env.local`.
  */
 export async function getYouTubePlaylistVideos(
