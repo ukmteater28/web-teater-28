@@ -4,9 +4,16 @@ import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  buildBreadcrumbJsonLd,
+  buildPublicMetadata,
+  buildTheaterEventJsonLd,
+  getSiteOrigin,
+} from "@/lib/seo";
 import { ORGANIZATION_IDENTITY } from "@/data/organization";
 import { getEventDetailBySlug } from "@/lib/queries/ticketing";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { EventCheckoutClient } from "@/components/ticketing/EventCheckoutClient";
 
 export async function generateMetadata({
@@ -17,11 +24,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const event = await getEventDetailBySlug(slug);
   if (!event) {
-    return {
+    return buildPublicMetadata({
       title: "Pementasan Tidak Ditemukan",
       description:
         "Pemesanan tiket resmi pementasan UKM Teater 28 Universitas Siliwangi.",
-    };
+      path: `/event/${slug}`,
+    });
   }
 
   const description =
@@ -29,15 +37,14 @@ export async function generateMetadata({
     `Pesan tiket resmi pementasan ${event.title} di ${event.venue || "Gedung Kesenian"}, UKM Teater 28 Universitas Siliwangi.`;
   const ogImage = event.poster_url || ORGANIZATION_IDENTITY.heroImagePath;
 
-  return {
+  return buildPublicMetadata({
     title: `${event.title} · Pesan Tiket`,
     description,
-    openGraph: {
-      title: `${event.title} · UKM Teater 28`,
-      description,
-      images: ogImage ? [{ url: ogImage, alt: `Poster ${event.title}` }] : undefined,
-    },
-  };
+    path: `/event/${event.slug}`,
+    image: ogImage,
+    imageAlt: `Poster ${event.title}`,
+    openGraphTitle: `${event.title} · UKM Teater 28`,
+  });
 }
 
 async function EventDetailContent({
@@ -53,8 +60,18 @@ async function EventDetailContent({
     notFound();
   }
 
+  const origin = getSiteOrigin();
+
   return (
     <>
+      <JsonLd data={buildTheaterEventJsonLd(origin, event)} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd(origin, [
+          { name: "Beranda", path: "/" },
+          { name: "Pementasan & Tiket", path: "/tiket" },
+          { name: event.title, path: `/event/${event.slug}` },
+        ])}
+      />
       <section className="bg-canvas pt-24 pb-12 sm:pt-28 sm:pb-16 lg:pt-36 lg:pb-20">
         <div className="editorial-container space-y-8 lg:space-y-10">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-subtle pb-4">

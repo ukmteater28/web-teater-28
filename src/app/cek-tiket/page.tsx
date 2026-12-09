@@ -1,14 +1,20 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  buildBreadcrumbJsonLd,
+  buildPublicMetadata,
+  getSiteOrigin,
+} from "@/lib/seo";
 import { ORGANIZATION_IDENTITY } from "@/data/organization";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { LookupFormClient } from "@/components/ticketing/LookupFormClient";
 
-export const metadata: Metadata = {
+export const metadata = buildPublicMetadata({
   title: "Cek Tiket & Lacak Pesanan",
   description:
     "Lacak kembali status pembayaran dan kartu e-tiket UKM Teater 28 menggunakan Kode Booking dan No. WhatsApp atau Email.",
-};
+  path: "/cek-tiket",
+});
 
 export default function CekTiketPage() {
   return (
@@ -70,6 +76,13 @@ export default function CekTiketPage() {
           </div>
         </div>
       </section>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(getSiteOrigin(), [
+          { name: "Beranda", path: "/" },
+          { name: "Pementasan & Tiket", path: "/tiket" },
+          { name: "Cek Tiket", path: "/cek-tiket" },
+        ])}
+      />
     </PublicShell>
   );
 }

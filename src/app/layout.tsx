@@ -1,5 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import {
+  buildRootSeoGraph,
+  DEFAULT_OG_IMAGE,
+  getMetadataBaseUrl,
+  getSiteOrigin,
+  SITE_BRAND_NAME,
+  SITE_FULL_NAME,
+} from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
 import "./globals.css";
 
 const gambetta = localFont({
@@ -40,36 +49,57 @@ export const viewport: Viewport = {
   themeColor: "#0C0A09",
 };
 
-function getMetadataBaseUrl(): URL {
-  const raw =
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
-    "http://localhost:3000";
-  try {
-    return new URL(raw);
-  } catch {
-    return new URL("http://localhost:3000");
-  }
-}
+const googleVerification =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
 
 export const metadata: Metadata = {
   metadataBase: getMetadataBaseUrl(),
+  applicationName: SITE_BRAND_NAME,
   title: {
-    default: "UKM Teater 28 Universitas Siliwangi",
+    default: "Teater 28 — UKM Teater 28 Universitas Siliwangi",
     template: "%s · UKM Teater 28",
   },
   description:
-    "Website resmi, arsip dokumentasi pementasan, Bank Naskah, dan sistem tiketing UKM Teater 28 Universitas Siliwangi. VIVA TEATER, VIVA AKTOR! Berkarya sejak 1990.",
+    "Website resmi Teater 28 (UKM Teater 28 Universitas Siliwangi). Arsip dokumentasi pementasan sejak 1990, Bank Naskah terbuka, program kerja, dan pemesanan tiket pertunjukan.",
+  keywords: [
+    "Teater 28",
+    "UKM Teater 28",
+    "Teater 28 Universitas Siliwangi",
+    "Teater 28 Unsil",
+    "Teater Tasikmalaya",
+    "Bank Naskah Teater",
+    "Tiket Teater Tasikmalaya",
+    "Seni Pertunjukan Universitas Siliwangi",
+  ],
+  authors: [{ name: SITE_FULL_NAME }],
+  creator: SITE_FULL_NAME,
+  publisher: SITE_FULL_NAME,
+  icons: {
+    icon: "/icon.png",
+    apple: "/icon.png",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  ...(googleVerification ? { verification: { google: googleVerification } } : {}),
   openGraph: {
     type: "website",
     locale: "id_ID",
-    siteName: "UKM Teater 28 Universitas Siliwangi",
-    title: "UKM Teater 28 Universitas Siliwangi",
+    siteName: `${SITE_BRAND_NAME} · ${SITE_FULL_NAME}`,
+    title: "Teater 28 — UKM Teater 28 Universitas Siliwangi",
     description:
-      "Arsip dokumentasi pementasan, Bank Naskah terbuka, dan loket tiket resmi UKM Teater 28 Universitas Siliwangi. Berkarya sejak 1990.",
+      "Website resmi UKM Teater 28 Universitas Siliwangi. Arsip pementasan sejak 1990, Bank Naskah terbuka, dan loket tiket resmi.",
     images: [
       {
-        url: "/images/tentang-beranda.jpg",
+        url: DEFAULT_OG_IMAGE,
         width: 1200,
         height: 630,
         alt: "UKM Teater 28 Universitas Siliwangi",
@@ -78,10 +108,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "UKM Teater 28 Universitas Siliwangi",
+    title: "Teater 28 — UKM Teater 28 Universitas Siliwangi",
     description:
       "Arsip dokumentasi pementasan, Bank Naskah terbuka, dan loket tiket resmi UKM Teater 28 Universitas Siliwangi.",
-    images: ["/images/tentang-beranda.jpg"],
+    images: [DEFAULT_OG_IMAGE],
   },
 };
 
@@ -98,6 +128,8 @@ const INTRO_GATE_SCRIPT = `
 `;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const origin = getSiteOrigin();
+
   return (
     <html
       lang="id"
@@ -106,6 +138,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO_GATE_SCRIPT }} />
+        <JsonLd data={buildRootSeoGraph(origin)} />
       </head>
       <body className="min-h-full bg-canvas text-text-primary font-sans flex flex-col selection:bg-accent-red selection:text-text-primary">
         {children}

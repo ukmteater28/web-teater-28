@@ -1,6 +1,10 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import {
+  buildBreadcrumbJsonLd,
+  buildPublicMetadata,
+  getSiteOrigin,
+} from "@/lib/seo";
 import {
   ORGANIZATION_HISTORY,
   ORGANIZATION_INTRO,
@@ -8,13 +12,15 @@ import {
 } from "@/data/organization";
 import { getAppSettings, getTeamMembers } from "@/lib/queries/public";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { TeamDirectoryTabs } from "@/components/public/TeamDirectoryTabs";
 
-export const metadata: Metadata = {
+export const metadata = buildPublicMetadata({
   title: "Tentang & Kepengurusan",
   description:
     "Profil UKM Teater 28 Universitas Siliwangi, sejarah pendirian 28 Oktober 1990, Visi & Misi, serta direktori kepengurusan periode 2025/2026.",
-};
+  path: "/tentang",
+});
 
 const SECTION_JUMP_LINKS = [
   { href: "#profil", label: "Profil" },
@@ -243,6 +249,12 @@ export default function TentangPage() {
           <TeamDirectoryContent />
         </Suspense>
       </section>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(getSiteOrigin(), [
+          { name: "Beranda", path: "/" },
+          { name: "Tentang & Kepengurusan", path: "/tentang" },
+        ])}
+      />
     </PublicShell>
   );
 }

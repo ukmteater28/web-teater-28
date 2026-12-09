@@ -1,17 +1,23 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
+import {
+  buildBreadcrumbJsonLd,
+  buildPublicMetadata,
+  getSiteOrigin,
+} from "@/lib/seo";
 import { ORGANIZATION_IDENTITY, PROGRAMS } from "@/data/organization";
 import { getProductions } from "@/lib/queries/public";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 
-export const metadata: Metadata = {
+export const metadata = buildPublicMetadata({
   title: "Program Kerja",
   description:
     "Empat program kerja utama UKM Teater 28 Universitas Siliwangi: Pentas Keliling, Bimbingan Studi Teater (BST), Siliwangi Monologue Event (SME), dan Resital.",
-};
+  path: "/program",
+});
 
 async function ProgramGridContent() {
   await connection();
@@ -120,6 +126,12 @@ export default function ProgramDirectoryPage() {
       >
         <ProgramGridContent />
       </Suspense>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(getSiteOrigin(), [
+          { name: "Beranda", path: "/" },
+          { name: "Program Kerja", path: "/program" },
+        ])}
+      />
     </PublicShell>
   );
 }

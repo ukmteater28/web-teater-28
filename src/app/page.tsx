@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
+import { buildPublicMetadata } from "@/lib/seo";
 import {
   ORGANIZATION_IDENTITY,
   ORGANIZATION_INTRO,
@@ -21,6 +22,15 @@ import {
   type ProgramPillarItem,
 } from "@/components/public/ProgramPillarsSection";
 import { YouTubeShowcase } from "@/components/public/YouTubeShowcase";
+
+export const metadata = buildPublicMetadata({
+  title: "Teater 28 — UKM Teater 28 Universitas Siliwangi",
+  absoluteTitle: true,
+  description:
+    "Website resmi Teater 28 (UKM Teater 28 Universitas Siliwangi). Profil organisasi sejak 1990, program kerja, arsip dokumentasi pementasan, Bank Naskah terbuka, dan pemesanan tiket resmi.",
+  path: "/",
+  imageAlt: "UKM Teater 28 Universitas Siliwangi",
+});
 
 function formatSessionShortWib(iso: string | null): string {
   if (!iso) return "";

@@ -4,9 +4,16 @@ import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  buildBreadcrumbJsonLd,
+  buildProductionJsonLd,
+  buildPublicMetadata,
+  getSiteOrigin,
+} from "@/lib/seo";
 import { getProgramByCategory, ORGANIZATION_IDENTITY } from "@/data/organization";
 import { getProductionBySlug } from "@/lib/queries/public";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import {
   DocumentationGallery,
   type GalleryImageItem,
@@ -22,10 +29,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const production = await getProductionBySlug(slug);
   if (!production) {
-    return {
+    return buildPublicMetadata({
       title: "Karya Tidak Ditemukan",
       description: "Arsip pementasan UKM Teater 28 Universitas Siliwangi.",
-    };
+      path: `/karya/${slug}`,
+    });
   }
 
   const label = CATEGORY_LABELS[production.program_category];
@@ -40,15 +48,13 @@ export async function generateMetadata({
     production.documentation_images[0] ||
     ORGANIZATION_IDENTITY.heroImagePath;
 
-  return {
+  return buildPublicMetadata({
     title: titleText,
     description,
-    openGraph: {
-      title: `${titleText} · UKM Teater 28`,
-      description,
-      images: ogImage ? [{ url: ogImage, alt: `Poster ${production.title}` }] : undefined,
-    },
-  };
+    path: `/karya/${production.slug}`,
+    image: ogImage,
+    imageAlt: `Poster ${production.title}`,
+  });
 }
 
 const CATEGORY_LABELS: Record<ProgramCategory, string> = {
@@ -104,8 +110,20 @@ async function KaryaDetailContent({
     caption: `${production.title} (${production.year}) · Dokumentasi ${idx + 1}`,
   }));
 
+  const origin = getSiteOrigin();
+  const programTitle =
+    programMeta?.title ?? CATEGORY_LABELS[production.program_category];
+
   return (
     <>
+      <JsonLd data={buildProductionJsonLd(origin, production, programTitle)} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd(origin, [
+          { name: "Beranda", path: "/" },
+          { name: "Karya & Dokumentasi", path: "/karya" },
+          { name: production.title, path: `/karya/${production.slug}` },
+        ])}
+      />
       {/* 1. HEADER & POSTER UTAMA PALING DEPAN */}
       <section className="bg-canvas pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-36 lg:pb-24">
         <div className="editorial-container space-y-8 lg:space-y-12">

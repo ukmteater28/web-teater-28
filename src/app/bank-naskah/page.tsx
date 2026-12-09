@@ -1,15 +1,21 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import {
+  buildBreadcrumbJsonLd,
+  buildPublicMetadata,
+  getSiteOrigin,
+} from "@/lib/seo";
 import { getScriptBankCatalog } from "@/lib/services/google-drive";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { ScriptBankCatalog } from "@/components/public/ScriptBankCatalog";
 
-export const metadata: Metadata = {
+export const metadata = buildPublicMetadata({
   title: "Bank Naskah",
   description:
     "Katalog terbuka naskah monolog, drama, cerpen, dan puisi UKM Teater 28 Universitas Siliwangi. Baca pratinjau PDF langsung atau unduh bebas tanpa login.",
-};
+  path: "/bank-naskah",
+});
 
 async function ScriptBankContent() {
   await connection();
@@ -46,6 +52,12 @@ export default function BankNaskahPage() {
           </Suspense>
         </div>
       </section>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(getSiteOrigin(), [
+          { name: "Beranda", path: "/" },
+          { name: "Bank Naskah", path: "/bank-naskah" },
+        ])}
+      />
     </PublicShell>
   );
 }

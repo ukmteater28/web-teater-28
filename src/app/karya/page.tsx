@@ -1,17 +1,23 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import {
+  buildBreadcrumbJsonLd,
+  buildPublicMetadata,
+  getSiteOrigin,
+} from "@/lib/seo";
 import { getProductions } from "@/lib/queries/public";
 import { getYouTubePlaylistVideos } from "@/lib/services/youtube";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { ProductionsArchive } from "@/components/public/ProductionsArchive";
 import { YouTubeShowcase } from "@/components/public/YouTubeShowcase";
 
-export const metadata: Metadata = {
+export const metadata = buildPublicMetadata({
   title: "Karya & Dokumentasi Pementasan",
   description:
     "Arsip dokumentasi pementasan UKM Teater 28 Universitas Siliwangi serta etalase playlist video resmi dari kanal YouTube UKM Teater 28.",
-};
+  path: "/karya",
+});
 
 async function KaryaDynamicContent() {
   await connection();
@@ -105,6 +111,12 @@ export default function KaryaPage() {
       >
         <KaryaDynamicContent />
       </Suspense>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(getSiteOrigin(), [
+          { name: "Beranda", path: "/" },
+          { name: "Karya & Dokumentasi", path: "/karya" },
+        ])}
+      />
     </PublicShell>
   );
 }

@@ -5,12 +5,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  buildBreadcrumbJsonLd,
+  buildPublicMetadata,
+  getSiteOrigin,
+} from "@/lib/seo";
+import {
   getProgramBySlug,
   ORGANIZATION_IDENTITY,
   PROGRAMS,
 } from "@/data/organization";
 import { getProductions } from "@/lib/queries/public";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 import {
   DocumentationGallery,
   type GalleryImageItem,
@@ -24,24 +30,21 @@ export async function generateMetadata({
   const { slug } = await params;
   const program = getProgramBySlug(slug);
   if (!program) {
-    return {
+    return buildPublicMetadata({
       title: "Program Kerja",
       description:
         "Program kerja dan dokumentasi pementasan UKM Teater 28 Universitas Siliwangi.",
-    };
+      path: `/program/${slug}`,
+    });
   }
 
-  return {
+  return buildPublicMetadata({
     title: program.title,
     description: program.summary,
-    openGraph: {
-      title: `${program.title} · UKM Teater 28`,
-      description: program.summary,
-      images: program.coverImage
-        ? [{ url: program.coverImage, alt: `Dokumentasi ${program.title}` }]
-        : undefined,
-    },
-  };
+    path: `/program/${program.slug}`,
+    image: program.coverImage,
+    imageAlt: `Dokumentasi ${program.title}`,
+  });
 }
 
 export function generateStaticParams() {
@@ -128,6 +131,13 @@ async function ProgramDetailContent({
 
   return (
     <>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(getSiteOrigin(), [
+          { name: "Beranda", path: "/" },
+          { name: "Program Kerja", path: "/program" },
+          { name: program.title, path: `/program/${program.slug}` },
+        ])}
+      />
       {/* 1. HEADER & DESKRIPSI PROGRAM */}
       <section className="bg-canvas pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-36 lg:pb-24">
         <div className="editorial-container space-y-8 lg:space-y-10">

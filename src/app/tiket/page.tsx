@@ -1,18 +1,24 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Image from "next/image";
 import Link from "next/link";
+import {
+  buildBreadcrumbJsonLd,
+  buildPublicMetadata,
+  getSiteOrigin,
+} from "@/lib/seo";
 import { ORGANIZATION_IDENTITY } from "@/data/organization";
 import { getPublicTicketingEvents } from "@/lib/queries/ticketing";
 import { formatRupiah, formatSessionRangeWib } from "@/lib/utils/format";
 import { PublicShell } from "@/components/layout/PublicShell";
+import { JsonLd } from "@/components/seo/JsonLd";
 
-export const metadata: Metadata = {
+export const metadata = buildPublicMetadata({
   title: "Pementasan & Tiket",
   description:
     "Jadwal pementasan aktif, pemesanan tiket resmi, dan arsip pertunjukan UKM Teater 28 Universitas Siliwangi.",
-};
+  path: "/tiket",
+});
 
 async function TiketDynamicContent() {
   await connection();
@@ -288,6 +294,12 @@ export default function TiketPage() {
       >
         <TiketDynamicContent />
       </Suspense>
+      <JsonLd
+        data={buildBreadcrumbJsonLd(getSiteOrigin(), [
+          { name: "Beranda", path: "/" },
+          { name: "Pementasan & Tiket", path: "/tiket" },
+        ])}
+      />
     </PublicShell>
   );
 }
