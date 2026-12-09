@@ -52,8 +52,8 @@ Website resmi, arsip dokumentasi pementasan, pustaka naskah terbuka, dan sistem 
 ### 1. Kloning Repositori & Pasang Dependensi
 
 ```bash
-git clone https://github.com/Guritchism/Web-Teater-28.git
-cd Web-Teater-28
+git clone https://github.com/ukmteater28/web-teater-28.git
+cd web-teater-28
 npm install
 ```
 
