@@ -2050,6 +2050,8 @@ export function ContentManagerClient({
       {activeTab === "achievements" ? (
         <AchievementsAdminSection
           achievements={achievements}
+          uploadImage={uploadContentImage}
+          isUploading={isUploading}
           onFeedback={setFeedback}
         />
       ) : null}

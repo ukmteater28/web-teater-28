@@ -518,6 +518,13 @@ export const achievementCreateSchema = z.object({
     .min(1990, "Tahun minimal 1990.")
     .max(2100),
   level: achievementLevelSchema,
+  photo_url: z
+    .string()
+    .trim()
+    .nullable()
+    .optional()
+    .refine(isValidNullableImageUrl, "URL foto prestasi tidak valid.")
+    .transform((v) => (v ? v : null)),
   display_order: z.coerce.number().int().min(0).max(9999).default(0),
 });
 

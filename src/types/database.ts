@@ -121,6 +121,7 @@ export type Achievement = {
   event_name: string;
   year: number;
   level: AchievementLevel;
+  photo_url: string | null;
   display_order: number;
   created_at: string;
 };
@@ -391,8 +392,12 @@ export type Database = {
       };
       achievements: {
         Row: Achievement;
-        Insert: Omit<Achievement, "id" | "created_at" | "display_order"> & {
+        Insert: Omit<
+          Achievement,
+          "id" | "created_at" | "display_order" | "photo_url"
+        > & {
           id?: string;
+          photo_url?: string | null;
           display_order?: number;
           created_at?: string;
         };

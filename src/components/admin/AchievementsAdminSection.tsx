@@ -1,16 +1,23 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ACHIEVEMENT_LEVELS,
   ACHIEVEMENT_LEVEL_LABELS,
   groupAchievementsByYear,
 } from "@/lib/utils/achievements";
+import type { PublicAssetFolder } from "@/lib/validations/admin";
 import type { Achievement, AchievementLevel } from "@/types/database";
 
 interface AchievementsAdminSectionProps {
   achievements: Achievement[];
+  uploadImage: (
+    file: File,
+    folder?: PublicAssetFolder
+  ) => Promise<string | null>;
+  isUploading: boolean;
   onFeedback: (
     feedback: { type: "error" | "success"; message: string } | null
   ) => void;
@@ -18,6 +25,8 @@ interface AchievementsAdminSectionProps {
 
 export function AchievementsAdminSection({
   achievements,
+  uploadImage,
+  isUploading,
   onFeedback,
 }: AchievementsAdminSectionProps) {
   const router = useRouter();
@@ -34,6 +43,7 @@ export function AchievementsAdminSection({
   const [eventName, setEventName] = useState("");
   const [year, setYear] = useState(() => String(new Date().getFullYear()));
   const [level, setLevel] = useState<AchievementLevel>("nasional");
+  const [photoUrl, setPhotoUrl] = useState("");
   const [displayOrder, setDisplayOrder] = useState("0");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -76,6 +86,7 @@ export function AchievementsAdminSection({
     setEventName("");
     setYear(String(new Date().getFullYear()));
     setLevel("nasional");
+    setPhotoUrl("");
     setDisplayOrder("0");
     setShowForm(true);
     onFeedback(null);
@@ -90,6 +101,7 @@ export function AchievementsAdminSection({
     setEventName(item.event_name);
     setYear(String(item.year));
     setLevel(item.level);
+    setPhotoUrl(item.photo_url ?? "");
     setDisplayOrder(String(item.display_order));
     setShowForm(true);
     onFeedback(null);
@@ -117,6 +129,7 @@ export function AchievementsAdminSection({
             event_name: eventName.trim(),
             year: Number(year),
             level,
+            photo_url: photoUrl || null,
             display_order: Number(displayOrder) || 0,
           }),
         }
@@ -338,7 +351,7 @@ export function AchievementsAdminSection({
               </select>
             </div>
 
-            <div className="space-y-1.5 md:col-span-2">
+            <div className="space-y-1.5">
               <label
                 htmlFor="achievement-order"
                 className="block text-xs uppercase tracking-[0.08em] text-text-secondary"
@@ -358,12 +371,59 @@ export function AchievementsAdminSection({
                 Angka lebih kecil tampil lebih atas pada tahun yang sama.
               </p>
             </div>
+
+            <div className="space-y-2 md:col-span-2">
+              <label
+                htmlFor="achievement-photo"
+                className="block text-xs uppercase tracking-[0.08em] text-text-secondary"
+              >
+                Foto Prestasi / Piala / Piagam (Opsional)
+              </label>
+              <div className="flex flex-wrap items-center gap-4">
+                {photoUrl ? (
+                  <div className="relative w-24 aspect-[4/3] bg-elevated border border-border-subtle shrink-0 overflow-hidden">
+                    <Image
+                      src={photoUrl}
+                      alt="Pratinjau foto prestasi"
+                      fill
+                      sizes="96px"
+                      className="object-cover"
+                    />
+                  </div>
+                ) : null}
+                <input
+                  id="achievement-photo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={isUploading}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const url = await uploadImage(file, "content");
+                    if (url) setPhotoUrl(url);
+                  }}
+                  className="block flex-1 min-w-[220px] text-xs text-text-secondary file:mr-3 file:min-h-[40px] file:px-3 file:border file:border-border-subtle file:bg-elevated file:text-xs file:text-text-primary cursor-pointer"
+                />
+                {photoUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => setPhotoUrl("")}
+                    className="min-h-[40px] px-3 border border-border-subtle text-xs uppercase tracking-[0.08em] text-status-error hover:border-status-error"
+                  >
+                    Hapus Foto
+                  </button>
+                ) : null}
+              </div>
+              <p className="text-[11px] text-text-muted">
+                Opsional. Foto di atas 5 MB otomatis dikompres sebelum diunggah.
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              disabled={isSaving}
+              disabled={isSaving || isUploading}
               className="btn-primary-action"
             >
               {isSaving
@@ -422,30 +482,43 @@ export function AchievementsAdminSection({
                     key={item.id}
                     className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-elevated/30 transition-colors"
                   >
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.12em]">
-                        <span
-                          className={
-                            item.level === "internasional" ||
-                            item.level === "nasional"
-                              ? "text-accent-gold font-medium"
-                              : "text-text-muted font-medium"
-                          }
-                        >
-                          {ACHIEVEMENT_LEVEL_LABELS[item.level]}
-                        </span>
-                        {item.display_order > 0 ? (
-                          <span className="numeric-tabular text-text-muted">
-                            · Urutan {item.display_order}
+                    <div className="flex items-center gap-4 min-w-0">
+                      {item.photo_url ? (
+                        <div className="relative w-16 aspect-[4/3] bg-elevated border border-border-subtle shrink-0 overflow-hidden">
+                          <Image
+                            src={item.photo_url}
+                            alt={`Dokumentasi ${item.title}`}
+                            fill
+                            sizes="64px"
+                            className="object-cover"
+                          />
+                        </div>
+                      ) : null}
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.12em]">
+                          <span
+                            className={
+                              item.level === "internasional" ||
+                              item.level === "nasional"
+                                ? "text-accent-gold font-medium"
+                                : "text-text-muted font-medium"
+                            }
+                          >
+                            {ACHIEVEMENT_LEVEL_LABELS[item.level]}
                           </span>
-                        ) : null}
+                          {item.display_order > 0 ? (
+                            <span className="numeric-tabular text-text-muted">
+                              · Urutan {item.display_order}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="font-display text-xl text-text-primary leading-[1.2]">
+                          {item.title}
+                        </p>
+                        <p className="text-xs sm:text-sm text-text-secondary leading-[1.5]">
+                          {item.event_name}
+                        </p>
                       </div>
-                      <p className="font-display text-xl text-text-primary leading-[1.2]">
-                        {item.title}
-                      </p>
-                      <p className="text-xs sm:text-sm text-text-secondary leading-[1.5]">
-                        {item.event_name}
-                      </p>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0">

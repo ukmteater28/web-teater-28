@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ACHIEVEMENT_LEVELS,
@@ -19,6 +20,18 @@ export function AchievementsTimeline({
   achievements,
 }: AchievementsTimelineProps) {
   const [selectedLevel, setSelectedLevel] = useState<LevelFilter>("all");
+  const [lightboxItem, setLightboxItem] = useState<Achievement | null>(null);
+
+  useEffect(() => {
+    if (!lightboxItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxItem(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxItem]);
 
   const levelCounts = useMemo(() => {
     const counts = new Map<AchievementLevel, number>();
@@ -158,21 +171,48 @@ export function AchievementsTimeline({
                 return (
                   <li
                     key={item.id}
-                    className="py-5 first:pt-4 lg:first:pt-0 last:pb-0 space-y-1.5"
+                    className="py-5 first:pt-4 lg:first:pt-0 last:pb-0"
                   >
-                    <p
-                      className={`text-[11px] font-medium uppercase tracking-[0.14em] ${
-                        isHighTier ? "text-accent-gold" : "text-text-muted"
-                      }`}
+                    <div
+                      className={
+                        item.photo_url
+                          ? "flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-6"
+                          : undefined
+                      }
                     >
-                      {ACHIEVEMENT_LEVEL_LABELS[item.level]}
-                    </p>
-                    <h3 className="font-display font-medium text-xl sm:text-2xl leading-[1.2] text-text-primary">
-                      {item.title}
-                    </h3>
-                    <p className="text-sm sm:text-[15px] text-text-secondary leading-[1.6]">
-                      {item.event_name}
-                    </p>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <p
+                          className={`text-[11px] font-medium uppercase tracking-[0.14em] ${
+                            isHighTier ? "text-accent-gold" : "text-text-muted"
+                          }`}
+                        >
+                          {ACHIEVEMENT_LEVEL_LABELS[item.level]}
+                        </p>
+                        <h3 className="font-display font-medium text-xl sm:text-2xl leading-[1.2] text-text-primary">
+                          {item.title}
+                        </h3>
+                        <p className="text-sm sm:text-[15px] text-text-secondary leading-[1.6]">
+                          {item.event_name}
+                        </p>
+                      </div>
+
+                      {item.photo_url ? (
+                        <button
+                          type="button"
+                          onClick={() => setLightboxItem(item)}
+                          aria-label={`Perbesar foto ${item.title}`}
+                          className="group relative block w-full sm:w-44 md:w-52 aspect-[4/3] shrink-0 overflow-hidden border border-border-subtle bg-canvas text-left"
+                        >
+                          <Image
+                            src={item.photo_url}
+                            alt={`Dokumentasi prestasi ${item.title} (${item.year})`}
+                            fill
+                            sizes="(max-width: 640px) 92vw, 208px"
+                            className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                          />
+                        </button>
+                      ) : null}
+                    </div>
                   </li>
                 );
               })}
@@ -180,6 +220,54 @@ export function AchievementsTimeline({
           </section>
         ))}
       </div>
+
+      {/* Lightbox Pratinjau Foto Prestasi */}
+      {lightboxItem?.photo_url ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Dokumentasi ${lightboxItem.title}`}
+          onClick={() => setLightboxItem(null)}
+          className="fixed inset-0 z-50 bg-canvas/92 backdrop-blur-sm p-4 sm:p-8 flex items-center justify-center"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-3xl border border-border-strong bg-surface-alt p-4 sm:p-6 space-y-4"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-border-subtle pb-3">
+              <div className="space-y-1 min-w-0">
+                <p className="numeric-tabular text-[11px] font-medium uppercase tracking-[0.14em] text-accent-gold">
+                  {ACHIEVEMENT_LEVEL_LABELS[lightboxItem.level]} ·{" "}
+                  {lightboxItem.year}
+                </p>
+                <h3 className="font-display font-medium text-xl sm:text-2xl text-text-primary leading-[1.2]">
+                  {lightboxItem.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-text-secondary">
+                  {lightboxItem.event_name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxItem(null)}
+                className="min-h-[44px] px-3.5 border border-border-strong text-xs uppercase tracking-[0.08em] text-text-primary hover:border-accent-red hover:text-accent-red shrink-0"
+              >
+                Tutup
+              </button>
+            </div>
+
+            <div className="relative w-full aspect-[4/3] max-h-[72vh] bg-canvas overflow-hidden">
+              <Image
+                src={lightboxItem.photo_url}
+                alt={`Dokumentasi prestasi ${lightboxItem.title} (${lightboxItem.year})`}
+                fill
+                sizes="(max-width: 768px) 92vw, 768px"
+                className="object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
