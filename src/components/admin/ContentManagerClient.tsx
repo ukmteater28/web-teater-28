@@ -24,6 +24,7 @@ import {
   type StructuredProductionCredits,
 } from "@/lib/utils/production-credits";
 import { ProductionCreditsEditor } from "@/components/admin/ProductionCreditsEditor";
+import { AchievementsAdminSection } from "@/components/admin/AchievementsAdminSection";
 import type {
   Announcement,
   Production,
@@ -37,7 +38,13 @@ interface ContentManagerClientProps {
   initialData: AdminContentData;
 }
 
-type ContentTab = "team" | "vision" | "productions" | "announcements" | "sync";
+type ContentTab =
+  | "team"
+  | "vision"
+  | "productions"
+  | "achievements"
+  | "announcements"
+  | "sync";
 
 const PROGRAM_CATEGORY_LABELS: Record<ProgramCategory, string> = {
   "pentas-keliling": "Pentas Keliling",
@@ -78,7 +85,13 @@ export function ContentManagerClient({
   initialData,
 }: ContentManagerClientProps) {
   const router = useRouter();
-  const { productions, teamMembers, announcements, visionMission } = initialData;
+  const {
+    productions,
+    teamMembers,
+    achievements,
+    announcements,
+    visionMission,
+  } = initialData;
 
   const [activeTab, setActiveTab] = useState<ContentTab>("team");
 
@@ -867,6 +880,22 @@ export function ContentManagerClient({
         >
           Arsip Karya (
           <span className="numeric-tabular">{productions.length}</span>)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab("achievements");
+            setFeedback(null);
+          }}
+          className={`min-h-[44px] pb-3 text-sm border-b-2 -mb-[1px] transition-colors ${
+            activeTab === "achievements"
+              ? "border-accent-red text-text-primary font-medium"
+              : "border-transparent text-text-secondary hover:text-accent-red"
+          }`}
+        >
+          Prestasi (
+          <span className="numeric-tabular">{achievements.length}</span>)
         </button>
 
         <button
@@ -2015,6 +2044,14 @@ export function ContentManagerClient({
             )}
           </div>
         </div>
+      ) : null}
+
+      {/* Tab prestasi */}
+      {activeTab === "achievements" ? (
+        <AchievementsAdminSection
+          achievements={achievements}
+          onFeedback={setFeedback}
+        />
       ) : null}
 
       {/* Tab pengumuman */}

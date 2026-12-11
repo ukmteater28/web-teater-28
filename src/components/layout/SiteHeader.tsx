@@ -14,6 +14,7 @@ const DESKTOP_NAV_ITEMS = [
   { href: "/tentang", label: "Tentang" },
   { href: "/program", label: "Program" },
   { href: "/karya", label: "Karya" },
+  { href: "/prestasi", label: "Prestasi" },
   { href: "/bank-naskah", label: "Bank Naskah" },
   { href: "/tiket", label: "Pesan Tiket", showLiveDot: true },
 ] as const;
@@ -23,6 +24,7 @@ const MOBILE_NAV_ITEMS = [
   { href: "/tentang", label: "Tentang" },
   { href: "/program", label: "Program" },
   { href: "/karya", label: "Karya" },
+  { href: "/prestasi", label: "Prestasi" },
   { href: "/bank-naskah", label: "Bank Naskah" },
   { href: "/tiket", label: "Pesan Tiket", showLiveDot: true },
 ] as const;

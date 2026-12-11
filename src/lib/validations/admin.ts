@@ -493,6 +493,36 @@ export const teamMemberCreateSchema = z.object({
 
 export const teamMemberUpdateSchema = teamMemberCreateSchema.partial();
 
+export const achievementLevelSchema = z.enum([
+  "kampus",
+  "kota",
+  "provinsi",
+  "nasional",
+  "internasional",
+]);
+
+export const achievementCreateSchema = z.object({
+  title: z
+    .string({ error: "Judul prestasi / juara wajib diisi." })
+    .trim()
+    .min(2, "Judul prestasi minimal 2 karakter.")
+    .max(180),
+  event_name: z
+    .string({ error: "Nama ajang / festival wajib diisi." })
+    .trim()
+    .min(2, "Nama ajang minimal 2 karakter.")
+    .max(180),
+  year: z.coerce
+    .number({ error: "Tahun prestasi wajib diisi." })
+    .int()
+    .min(1990, "Tahun minimal 1990.")
+    .max(2100),
+  level: achievementLevelSchema,
+  display_order: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+export const achievementUpdateSchema = achievementCreateSchema.partial();
+
 export const announcementCreateSchema = z.object({
   title: z
     .string({ error: "Judul pengumuman wajib diisi." })

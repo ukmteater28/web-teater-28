@@ -6,6 +6,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_APP_SETTINGS } from "@/lib/queries/public";
 import type {
+  Achievement,
   AdminUser,
   AppSettings,
   BookingStatus,
@@ -951,35 +952,43 @@ export interface AdminVisionMissionData {
 export interface AdminContentData {
   productions: Production[];
   teamMembers: TeamMember[];
+  achievements: Achievement[];
   announcements: Announcement[];
   visionMission: AdminVisionMissionData;
 }
 
 export async function getAdminContentData(): Promise<AdminContentData> {
   const admin = createAdminClient();
-  const [prodRes, teamRes, annRes, settingsRes] = await Promise.all([
-    admin
-      .from("productions")
-      .select("*")
-      .order("year", { ascending: false })
-      .order("created_at", { ascending: false }),
-    admin
-      .from("team_members")
-      .select("*")
-      .order("period_label", { ascending: false })
-      .order("dimension", { ascending: true })
-      .order("display_order", { ascending: true })
-      .order("name", { ascending: true }),
-    admin
-      .from("announcements")
-      .select("*")
-      .order("published_at", { ascending: false }),
-    admin
-      .from("app_settings")
-      .select("organization_period, vision_text, mission_items")
-      .eq("id", 1)
-      .maybeSingle(),
-  ]);
+  const [prodRes, teamRes, achievementRes, annRes, settingsRes] =
+    await Promise.all([
+      admin
+        .from("productions")
+        .select("*")
+        .order("year", { ascending: false })
+        .order("created_at", { ascending: false }),
+      admin
+        .from("team_members")
+        .select("*")
+        .order("period_label", { ascending: false })
+        .order("dimension", { ascending: true })
+        .order("display_order", { ascending: true })
+        .order("name", { ascending: true }),
+      admin
+        .from("achievements")
+        .select("*")
+        .order("year", { ascending: false })
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: false }),
+      admin
+        .from("announcements")
+        .select("*")
+        .order("published_at", { ascending: false }),
+      admin
+        .from("app_settings")
+        .select("organization_period, vision_text, mission_items")
+        .eq("id", 1)
+        .maybeSingle(),
+    ]);
 
   const rawSettings = settingsRes.data;
   const parsedMissions = normalizeStringArray(rawSettings?.mission_items);
@@ -998,6 +1007,7 @@ export async function getAdminContentData(): Promise<AdminContentData> {
       photo_focus_y:
         typeof row.photo_focus_y === "number" ? row.photo_focus_y : 22,
     })),
+    achievements: achievementRes.data ?? [],
     announcements: annRes.data ?? [],
     visionMission: {
       organization_period:

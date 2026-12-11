@@ -40,6 +40,12 @@ export type TeamDimension =
 export type TeamEntryType = "individual" | "group";
 export type ScannerIndicator = "green" | "yellow" | "red";
 export type CouponDiscountType = "fixed_price" | "amount_off" | "percent_off";
+export type AchievementLevel =
+  | "kampus"
+  | "kota"
+  | "provinsi"
+  | "nasional"
+  | "internasional";
 
 // Table row types
 
@@ -106,6 +112,16 @@ export type Announcement = {
   image_url: string | null;
   published_at: string;
   is_active: boolean;
+  created_at: string;
+};
+
+export type Achievement = {
+  id: string;
+  title: string;
+  event_name: string;
+  year: number;
+  level: AchievementLevel;
+  display_order: number;
   created_at: string;
 };
 
@@ -371,6 +387,16 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Omit<Announcement, "id">>;
+        Relationships: [];
+      };
+      achievements: {
+        Row: Achievement;
+        Insert: Omit<Achievement, "id" | "created_at" | "display_order"> & {
+          id?: string;
+          display_order?: number;
+          created_at?: string;
+        };
+        Update: Partial<Omit<Achievement, "id">>;
         Relationships: [];
       };
       events: {

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Link from "next/link";
 import {
   buildBreadcrumbJsonLd,
   buildPublicMetadata,
@@ -125,6 +126,12 @@ export default function TentangPage() {
                 <p key={index}>{paragraph}</p>
               ))}
             </div>
+
+            <div className="pt-2 border-t border-border-subtle">
+              <Link href="/prestasi" className="editorial-arrow-link">
+                Lihat catatan prestasi UKM Teater 28
+              </Link>
+            </div>
           </div>
 
           <nav
@@ -140,6 +147,12 @@ export default function TentangPage() {
                 {item.label}
               </a>
             ))}
+            <Link
+              href="/prestasi"
+              className="shrink-0 whitespace-nowrap inline-flex items-center min-h-[44px] text-xs font-medium uppercase tracking-[0.14em] text-accent-gold hover:text-text-primary transition-colors duration-200"
+            >
+              Prestasi →
+            </Link>
           </nav>
         </div>
       </section>
@@ -204,6 +217,12 @@ export default function TentangPage() {
                   </p>
                 </div>
               ))}
+            </div>
+
+            <div className="pt-2 border-t border-border-subtle">
+              <Link href="/prestasi" className="editorial-arrow-link">
+                Lihat catatan prestasi UKM Teater 28
+              </Link>
             </div>
           </div>
         </div>

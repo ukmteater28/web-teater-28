@@ -1,6 +1,7 @@
 import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
+  Achievement,
   Announcement,
   AppSettings,
   Database,
@@ -457,6 +458,25 @@ export async function getActiveAnnouncements(limit?: number): Promise<Announceme
     }
 
     const { data, error } = await query;
+    if (error || !data) return [];
+    return data;
+  } catch {
+    return [];
+  }
+}
+
+export async function getAchievements(): Promise<Achievement[]> {
+  const supabase = getPublicSupabaseClient();
+  if (!supabase) return [];
+
+  try {
+    const { data, error } = await supabase
+      .from("achievements")
+      .select("*")
+      .order("year", { ascending: false })
+      .order("display_order", { ascending: true })
+      .order("created_at", { ascending: false });
+
     if (error || !data) return [];
     return data;
   } catch {
