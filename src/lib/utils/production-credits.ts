@@ -343,3 +343,76 @@ export function getCreditsSearchText(
 
   return parts.filter(Boolean).join(" ").toLowerCase();
 }
+
+export interface ExtractedPosterProductionData {
+  title: string | null;
+  year: number | null;
+  sutradara: string;
+  asisten_sutradara: string;
+  penulis_naskah: string;
+  aktor: string[];
+  artistik: string[];
+  lighting: string[];
+  musik: string[];
+  makeup_kostum: string[];
+  kerabat_produksi: string[];
+}
+
+/**
+ * Menggabungkan hasil pembacaan poster ke form Detail Pementasan tanpa menimpa
+ * isian yang sudah ada; daftar nama per divisi digabung unik (case-insensitive).
+ */
+export function mergeExtractedProductionCredits(
+  current: StructuredProductionCredits,
+  extracted: ExtractedPosterProductionData
+): { next: StructuredProductionCredits; addedCount: number } {
+  let addedCount = 0;
+
+  const mergeSingle = (existing: string, incoming: string): string => {
+    if (existing.trim()) return existing;
+    const cleanIncoming = incoming.trim();
+    if (!cleanIncoming) return existing;
+    addedCount += 1;
+    return cleanIncoming;
+  };
+
+  const mergeList = (existing: string[], incoming: string[]): string[] => {
+    const cleanExisting = dedupeCaseInsensitive(existing);
+    const seen = new Set(cleanExisting.map((item) => item.toLowerCase()));
+    const nextList = [...cleanExisting];
+
+    for (const candidate of dedupeCaseInsensitive(incoming)) {
+      const lowered = candidate.toLowerCase();
+      if (!seen.has(lowered)) {
+        seen.add(lowered);
+        nextList.push(candidate);
+        addedCount += 1;
+      }
+    }
+    return nextList;
+  };
+
+  const next: StructuredProductionCredits = {
+    sutradara: mergeSingle(current.sutradara, extracted.sutradara),
+    asisten_sutradara: mergeSingle(
+      current.asisten_sutradara,
+      extracted.asisten_sutradara
+    ),
+    penulis_naskah: mergeSingle(
+      current.penulis_naskah,
+      extracted.penulis_naskah
+    ),
+    aktor: mergeList(current.aktor, extracted.aktor),
+    artistik: mergeList(current.artistik, extracted.artistik),
+    lighting: mergeList(current.lighting, extracted.lighting),
+    musik: mergeList(current.musik, extracted.musik),
+    makeup_kostum: mergeList(current.makeup_kostum, extracted.makeup_kostum),
+    kerabat_produksi: mergeList(
+      current.kerabat_produksi,
+      extracted.kerabat_produksi
+    ),
+    other: current.other,
+  };
+
+  return { next, addedCount };
+}

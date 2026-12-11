@@ -19,8 +19,12 @@ import { formatShortDateWib } from "@/lib/utils/format";
 import {
   countProductionCredits,
   getCreditsSearchText,
+  hasPerformanceTeamCredits,
+  hasProductionCrewCredits,
+  mergeExtractedProductionCredits,
   parseProductionCredits,
   serializeProductionCredits,
+  type ExtractedPosterProductionData,
   type StructuredProductionCredits,
 } from "@/lib/utils/production-credits";
 import { ProductionCreditsEditor } from "@/components/admin/ProductionCreditsEditor";
@@ -151,6 +155,12 @@ export function ContentManagerClient({
   const [prodYoutubeInput, setProdYoutubeInput] = useState("");
   const [prodFeatured, setProdFeatured] = useState(false);
   const [isSavingProd, setIsSavingProd] = useState(false);
+  const [isExtractingPoster, setIsExtractingPoster] = useState(false);
+  const [posterExtractNote, setPosterExtractNote] = useState<string | null>(
+    null
+  );
+  const prodYearTouchedRef = useRef(false);
+  const posterExtractSeqRef = useRef(0);
 
   // Form Kepengurusan (team_members)
   const [showMemberForm, setShowMemberForm] = useState(false);
@@ -593,7 +603,174 @@ export function ContentManagerClient({
   };
 
   // --- Handlers Productions ---
+  const closeProdForm = () => {
+    posterExtractSeqRef.current += 1;
+    setIsExtractingPoster(false);
+    setPosterExtractNote(null);
+    setShowProdForm(false);
+    setProdId(null);
+  };
+
+  const applyExtractedPosterData = (
+    data: ExtractedPosterProductionData,
+    options: { allowTitleAndYear: boolean; isCreateMode: boolean }
+  ) => {
+    if (options.allowTitleAndYear) {
+      if (data.title) {
+        const extractedTitle = data.title;
+        setProdTitle((prevTitle) =>
+          prevTitle.trim() ? prevTitle : extractedTitle
+        );
+        if (options.isCreateMode) {
+          setProdSlug((prevSlug) =>
+            prevSlug.trim() ? prevSlug : slugifyText(extractedTitle)
+          );
+        }
+      }
+
+      if (data.year && !prodYearTouchedRef.current) {
+        setProdYear(String(data.year));
+      }
+    }
+
+    setProdCredits((prev) => mergeExtractedProductionCredits(prev, data).next);
+
+    const hasExtractedContent = Boolean(
+      (options.allowTitleAndYear && (data.title || data.year)) ||
+        data.sutradara ||
+        data.asisten_sutradara ||
+        data.penulis_naskah ||
+        data.aktor.length > 0 ||
+        data.artistik.length > 0 ||
+        data.lighting.length > 0 ||
+        data.musik.length > 0 ||
+        data.makeup_kostum.length > 0 ||
+        data.kerabat_produksi.length > 0
+    );
+
+    setPosterExtractNote(
+      hasExtractedContent
+        ? "Detail pementasan otomatis terisi dari poster. Periksa atau perbaiki bila ada penulisan yang perlu disesuaikan."
+        : "Poster terbaca. Tidak ada teks kredit tambahan yang terlihat pada poster."
+    );
+  };
+
+  const extractPosterCreditsFromFile = async (
+    file: File,
+    options: { isCreateMode: boolean }
+  ) => {
+    const seq = ++posterExtractSeqRef.current;
+    setIsExtractingPoster(true);
+    setPosterExtractNote("Membaca teks & kredit dari poster...");
+
+    try {
+      const prepared = await compressImageIfNeeded(file, {
+        maxBytes: 1_500_000,
+        targetBytes: 1_200_000,
+        maxDimension: 1800,
+      });
+      if (posterExtractSeqRef.current !== seq) return;
+
+      const fd = new FormData();
+      fd.append("file", prepared.file);
+      const res = await fetch("/api/admin/content/productions/extract-poster", {
+        method: "POST",
+        body: fd,
+      });
+      if (posterExtractSeqRef.current !== seq) return;
+
+      const json = (await res.json()) as {
+        ok: boolean;
+        configured?: boolean;
+        data?: ExtractedPosterProductionData;
+        error?: string;
+      };
+
+      if (!res.ok || !json.ok || !json.data) {
+        if (json.configured === false) {
+          setPosterExtractNote(null);
+          return;
+        }
+        setPosterExtractNote(
+          json.error ??
+            "Pembacaan teks otomatis dari poster gagal; silakan isi secara manual."
+        );
+        return;
+      }
+
+      applyExtractedPosterData(json.data, {
+        allowTitleAndYear: true,
+        isCreateMode: options.isCreateMode,
+      });
+    } catch {
+      if (posterExtractSeqRef.current === seq) {
+        setPosterExtractNote(
+          "Pembacaan teks otomatis dari poster gagal; silakan isi secara manual."
+        );
+      }
+    } finally {
+      if (posterExtractSeqRef.current === seq) {
+        setIsExtractingPoster(false);
+      }
+    }
+  };
+
+  const extractPosterCreditsFromUrl = async (imageUrl: string) => {
+    const seq = ++posterExtractSeqRef.current;
+    setIsExtractingPoster(true);
+    setPosterExtractNote(
+      "Membaca teks & kredit dari poster arsip yang tersimpan..."
+    );
+
+    try {
+      const res = await fetch("/api/admin/content/productions/extract-poster", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageUrl }),
+      });
+      if (posterExtractSeqRef.current !== seq) return;
+
+      const json = (await res.json()) as {
+        ok: boolean;
+        configured?: boolean;
+        data?: ExtractedPosterProductionData;
+        error?: string;
+      };
+
+      if (!res.ok || !json.ok || !json.data) {
+        if (json.configured === false) {
+          setPosterExtractNote(null);
+          return;
+        }
+        setPosterExtractNote(
+          json.error ??
+            "Pembacaan teks otomatis dari poster gagal; silakan isi secara manual."
+        );
+        return;
+      }
+
+      applyExtractedPosterData(json.data, {
+        allowTitleAndYear: false,
+        isCreateMode: false,
+      });
+    } catch {
+      if (posterExtractSeqRef.current === seq) {
+        setPosterExtractNote(
+          "Pembacaan teks otomatis dari poster gagal; silakan isi secara manual."
+        );
+      }
+    } finally {
+      if (posterExtractSeqRef.current === seq) {
+        setIsExtractingPoster(false);
+      }
+    }
+  };
+
   const openCreateProd = () => {
+    posterExtractSeqRef.current += 1;
+    prodYearTouchedRef.current = false;
+    setIsExtractingPoster(false);
+    setPosterExtractNote(null);
     setProdId(null);
     setProdTitle("");
     setProdSlug("");
@@ -616,13 +793,18 @@ export function ContentManagerClient({
   };
 
   const loadProdForEdit = (prod: Production) => {
+    posterExtractSeqRef.current += 1;
+    prodYearTouchedRef.current = true;
+    setIsExtractingPoster(false);
+    setPosterExtractNote(null);
+    const parsedCredits = parseProductionCredits(prod.credits);
     setProdId(prod.id);
     setProdTitle(prod.title);
     setProdSlug(prod.slug);
     setProdYear(String(prod.year));
     setProdCategory(prod.program_category);
     setProdSynopsis(prod.synopsis);
-    setProdCredits(parseProductionCredits(prod.credits));
+    setProdCredits(parsedCredits);
     setProdPosterUrl(prod.poster_url ?? "");
     setProdDocsText(prod.documentation_images.join("\n"));
     setProdYoutubeInput(prod.youtube_video_id ?? "");
@@ -635,6 +817,14 @@ export function ContentManagerClient({
         block: "start",
       });
     }, 50);
+
+    if (
+      prod.poster_url &&
+      !hasPerformanceTeamCredits(parsedCredits) &&
+      !hasProductionCrewCredits(parsedCredits)
+    ) {
+      void extractPosterCreditsFromUrl(prod.poster_url);
+    }
   };
 
   const handleSaveProduction = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -1730,10 +1920,7 @@ export function ContentManagerClient({
                 </h3>
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowProdForm(false);
-                    setProdId(null);
-                  }}
+                  onClick={closeProdForm}
                   className="min-h-[36px] px-3 border border-border-subtle text-xs uppercase tracking-[0.08em] text-text-secondary hover:text-accent-red"
                 >
                   Batal
@@ -1770,7 +1957,10 @@ export function ContentManagerClient({
                       max={2100}
                       required
                       value={prodYear}
-                      onChange={(e) => setProdYear(e.target.value)}
+                      onChange={(e) => {
+                        prodYearTouchedRef.current = true;
+                        setProdYear(e.target.value);
+                      }}
                       className="numeric-tabular w-full min-h-[44px] px-3 bg-elevated border border-border-subtle text-sm text-text-primary"
                     />
                   </div>
@@ -1822,6 +2012,10 @@ export function ContentManagerClient({
                       onChange={async (e) => {
                         const file = e.target.files?.[0];
                         if (!file) return;
+                        const isCreateMode = !prodId;
+                        void extractPosterCreditsFromFile(file, {
+                          isCreateMode,
+                        });
                         const url = await uploadContentImage(file, "posters");
                         if (url) setProdPosterUrl(url);
                       }}
@@ -1829,8 +2023,21 @@ export function ContentManagerClient({
                     />
                   </div>
                   <p className="text-[11px] text-text-muted">
-                    Poster beresolusi tinggi boleh di atas 5 MB (maks. 20 MB).
+                    Poster beresolusi tinggi boleh di atas 5 MB (maks. 20 MB). Teks
+                    kredit pada poster akan dibaca otomatis setelah diunggah.
                   </p>
+                  {isExtractingPoster || posterExtractNote ? (
+                    <p
+                      role="status"
+                      className={`text-[11px] leading-[1.5] ${
+                        isExtractingPoster
+                          ? "text-accent-gold"
+                          : "text-text-secondary"
+                      }`}
+                    >
+                      {posterExtractNote}
+                    </p>
+                  ) : null}
                 </div>
 
                 <div className="space-y-1.5">
@@ -1964,10 +2171,7 @@ export function ContentManagerClient({
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowProdForm(false);
-                    setProdId(null);
-                  }}
+                  onClick={closeProdForm}
                   className="btn-editorial"
                 >
                   Batal
