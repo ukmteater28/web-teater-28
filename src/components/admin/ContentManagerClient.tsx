@@ -19,8 +19,6 @@ import { formatShortDateWib } from "@/lib/utils/format";
 import {
   countProductionCredits,
   getCreditsSearchText,
-  hasPerformanceTeamCredits,
-  hasProductionCrewCredits,
   mergeExtractedProductionCredits,
   parseProductionCredits,
   serializeProductionCredits,
@@ -688,7 +686,9 @@ export function ContentManagerClient({
 
       if (!res.ok || !json.ok || !json.data) {
         if (json.configured === false) {
-          setPosterExtractNote(null);
+          setPosterExtractNote(
+            "Pembacaan otomatis poster belum aktif di server (pastikan GEMINI_API_KEY sudah diatur lalu redeploy)."
+          );
           return;
         }
         setPosterExtractNote(
@@ -739,7 +739,9 @@ export function ContentManagerClient({
 
       if (!res.ok || !json.ok || !json.data) {
         if (json.configured === false) {
-          setPosterExtractNote(null);
+          setPosterExtractNote(
+            "Pembacaan otomatis poster belum aktif di server (pastikan GEMINI_API_KEY sudah diatur lalu redeploy)."
+          );
           return;
         }
         setPosterExtractNote(
@@ -818,11 +820,7 @@ export function ContentManagerClient({
       });
     }, 50);
 
-    if (
-      prod.poster_url &&
-      !hasPerformanceTeamCredits(parsedCredits) &&
-      !hasProductionCrewCredits(parsedCredits)
-    ) {
+    if (prod.poster_url && parsedCredits.aktor.length === 0) {
       void extractPosterCreditsFromUrl(prod.poster_url);
     }
   };

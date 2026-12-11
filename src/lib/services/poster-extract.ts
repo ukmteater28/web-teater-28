@@ -2,10 +2,10 @@ import * as z from "zod";
 import type { ExtractedPosterProductionData } from "@/lib/utils/production-credits";
 
 const DEFAULT_MODEL_CHAIN = [
-  "gemini-3.8-flash",
-  "gemini-3-flash-preview",
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
+  "gemini-3-flash-preview",
+  "gemini-3.8-flash",
 ] as const;
 
 const extractedSchema = z.object({
@@ -175,6 +175,24 @@ export async function extractProductionFromPosterImage(params: {
       });
 
       if (!response.ok) {
+        let detail = "";
+        try {
+          const errText = await response.text();
+          if (errText) {
+            try {
+              const errJson = JSON.parse(errText) as {
+                error?: { message?: string };
+              };
+              detail = errJson.error?.message?.trim() ?? errText.slice(0, 200);
+            } catch {
+              detail = errText.slice(0, 200);
+            }
+          }
+        } catch {
+          // Abaikan bila gagal membaca isi error
+        }
+        console.error("[extract-poster]", model, response.status, detail);
+
         if (response.status === 401 || response.status === 403) {
           return {
             ok: false,
@@ -182,7 +200,9 @@ export async function extractProductionFromPosterImage(params: {
             error: "GEMINI_API_KEY tidak valid atau tidak memiliki izin.",
           };
         }
-        lastError = `Layanan pembacaan poster merespons HTTP ${response.status}.`;
+        lastError = detail
+          ? `Layanan pembacaan poster merespons HTTP ${response.status}: ${detail}`
+          : `Layanan pembacaan poster merespons HTTP ${response.status}.`;
         if (
           response.status === 404 ||
           response.status === 429 ||

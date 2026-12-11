@@ -11,6 +11,8 @@ import {
   type AllowedPaymentProofMime,
 } from "@/lib/validations/ticketing";
 
+export const maxDuration = 60;
+
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, max-age=0",
 };
