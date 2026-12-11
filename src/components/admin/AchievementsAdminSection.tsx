@@ -49,7 +49,6 @@ export function AchievementsAdminSection({
 
   const levelCounts = useMemo(() => {
     const counts: Record<AchievementLevel, number> = {
-      internasional: 0,
       nasional: 0,
       provinsi: 0,
       kota: 0,
@@ -498,7 +497,6 @@ export function AchievementsAdminSection({
                         <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.12em]">
                           <span
                             className={
-                              item.level === "internasional" ||
                               item.level === "nasional"
                                 ? "text-accent-gold font-medium"
                                 : "text-text-muted font-medium"

@@ -44,8 +44,7 @@ export type AchievementLevel =
   | "kampus"
   | "kota"
   | "provinsi"
-  | "nasional"
-  | "internasional";
+  | "nasional";
 
 // Table row types
 

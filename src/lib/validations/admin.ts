@@ -498,7 +498,6 @@ export const achievementLevelSchema = z.enum([
   "kota",
   "provinsi",
   "nasional",
-  "internasional",
 ]);
 
 export const achievementCreateSchema = z.object({

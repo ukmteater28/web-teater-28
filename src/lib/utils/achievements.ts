@@ -6,7 +6,6 @@ export interface AchievementLevelOption {
 }
 
 export const ACHIEVEMENT_LEVELS: readonly AchievementLevelOption[] = [
-  { value: "internasional", label: "Internasional" },
   { value: "nasional", label: "Nasional" },
   { value: "provinsi", label: "Provinsi" },
   { value: "kota", label: "Kota / Kabupaten" },
@@ -14,7 +13,6 @@ export const ACHIEVEMENT_LEVELS: readonly AchievementLevelOption[] = [
 ];
 
 export const ACHIEVEMENT_LEVEL_LABELS: Record<AchievementLevel, string> = {
-  internasional: "Internasional",
   nasional: "Nasional",
   provinsi: "Provinsi",
   kota: "Kota / Kabupaten",

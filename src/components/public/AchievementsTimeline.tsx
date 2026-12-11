@@ -165,8 +165,7 @@ export function AchievementsTimeline({
 
             <ol className="lg:col-span-9 divide-y divide-border-subtle/70 border-t lg:border-t-0 border-border-subtle/70">
               {group.items.map((item) => {
-                const isHighTier =
-                  item.level === "internasional" || item.level === "nasional";
+                const isHighTier = item.level === "nasional";
 
                 return (
                   <li

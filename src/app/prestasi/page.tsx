@@ -13,7 +13,7 @@ import { AchievementsTimeline } from "@/components/public/AchievementsTimeline";
 export const metadata = buildPublicMetadata({
   title: "Prestasi",
   description:
-    "Catatan kronologis prestasi dan penghargaan UKM Teater 28 Universitas Siliwangi di tingkat kampus, kota, provinsi, nasional, hingga internasional.",
+    "Catatan kronologis prestasi dan penghargaan UKM Teater 28 Universitas Siliwangi di tingkat kampus, kota, provinsi, hingga nasional.",
   path: "/prestasi",
 });
 
@@ -33,7 +33,7 @@ export default function PrestasiPage() {
           </h1>
           <p className="text-[15px] sm:text-base lg:text-[17px] leading-[1.68] text-text-secondary max-w-[58ch]">
             Jejak penghargaan dan pencapaian UKM Teater 28 Universitas Siliwangi
-            lintas tahun dari tingkat kampus hingga nasional dan internasional.
+            lintas tahun dari tingkat kampus hingga nasional.
           </p>
         </div>
       </section>
