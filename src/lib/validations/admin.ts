@@ -394,7 +394,45 @@ export const productionCreateSchema = z.object({
   program_category: programCategorySchema,
   synopsis: z.string().trim().max(6000).default(""),
   credits: z
-    .record(z.string().trim().min(1), z.union([z.string(), z.array(z.string())]))
+    .record(
+      z.string().trim().min(1, "Kunci kredit wajib diisi.").max(60),
+      z.union([
+        z.string().max(300, "Panjang teks kredit maksimal 300 karakter."),
+        z
+          .array(
+            z.string().max(140, "Setiap nama kredit maksimal 140 karakter.")
+          )
+          .max(150, "Maksimal 150 nama per bagian."),
+      ])
+    )
+    .refine(
+      (obj) => Object.keys(obj).length <= 30,
+      "Maksimal 30 kategori kredit."
+    )
+    .transform((obj) => {
+      const cleaned: Record<string, string | string[]> = {};
+      for (const [rawKey, rawVal] of Object.entries(obj)) {
+        const key = rawKey.trim();
+        if (!key) continue;
+        if (typeof rawVal === "string") {
+          const val = rawVal.trim();
+          if (val) cleaned[key] = val;
+        } else if (Array.isArray(rawVal)) {
+          const seen = new Set<string>();
+          const list: string[] = [];
+          for (const item of rawVal) {
+            const trimmed = item.trim();
+            if (!trimmed) continue;
+            const lowered = trimmed.toLowerCase();
+            if (seen.has(lowered)) continue;
+            seen.add(lowered);
+            list.push(trimmed);
+          }
+          if (list.length > 0) cleaned[key] = list;
+        }
+      }
+      return cleaned;
+    })
     .default({}),
   poster_url: z
     .string()

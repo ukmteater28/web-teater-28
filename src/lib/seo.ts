@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ORGANIZATION_IDENTITY } from "@/data/organization";
 import type { EventWithSessions } from "@/lib/queries/public";
+import { parseProductionCredits } from "@/lib/utils/production-credits";
 import type { Production } from "@/types/database";
 
 export const SITE_BRAND_NAME = "Teater 28";
@@ -205,8 +206,9 @@ export function buildProductionJsonLd(
     production.poster_url ||
     production.documentation_images[0] ||
     DEFAULT_OG_IMAGE;
+  const credits = parseProductionCredits(production.credits);
 
-  return {
+  const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "CreativeWork",
     name: production.title,
@@ -222,6 +224,22 @@ export function buildProductionJsonLd(
       "@id": `${origin}/#organization`,
     },
   };
+
+  if (credits.sutradara) {
+    schema.director = {
+      "@type": "Person",
+      name: credits.sutradara,
+    };
+  }
+
+  if (credits.penulis_naskah) {
+    schema.author = {
+      "@type": "Person",
+      name: credits.penulis_naskah,
+    };
+  }
+
+  return schema;
 }
 
 export function buildTheaterEventJsonLd(

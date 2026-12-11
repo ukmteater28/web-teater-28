@@ -19,6 +19,16 @@ import {
   type GalleryImageItem,
 } from "@/components/public/DocumentationGallery";
 import { YouTubeEmbedPlayer } from "@/components/public/YouTubeShowcase";
+import {
+  hasAnyProductionCredits,
+  hasMainCredits,
+  hasPerformanceTeamCredits,
+  hasProductionCrewCredits,
+  MAIN_CREDIT_ROLES,
+  parseProductionCredits,
+  PERFORMANCE_TEAM_ROLES,
+  PRODUCTION_CREW_ROLE,
+} from "@/lib/utils/production-credits";
 import type { ProgramCategory } from "@/types/database";
 
 export async function generateMetadata({
@@ -65,16 +75,6 @@ const CATEGORY_LABELS: Record<ProgramCategory, string> = {
   lainnya: "Lainnya",
 };
 
-function formatCreditKey(key: string): string {
-  return key
-    .replaceAll("_", " ")
-    .replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function formatCreditValue(val: string | string[]): string {
-  return Array.isArray(val) ? val.join(", ") : val;
-}
-
 async function KaryaDetailContent({
   params,
 }: {
@@ -94,9 +94,10 @@ async function KaryaDetailContent({
     production.documentation_images[0] ||
     ORGANIZATION_IDENTITY.heroImagePath;
 
-  const creditEntries = Object.entries(production.credits ?? {}).filter(
-    ([, value]) =>
-      Boolean(value && (Array.isArray(value) ? value.length > 0 : value.trim()))
+  const credits = parseProductionCredits(production.credits);
+  const showDetailCredits = hasAnyProductionCredits(credits);
+  const otherPerformanceRoles = PERFORMANCE_TEAM_ROLES.slice(1).filter(
+    (role) => credits[role.key].length > 0
   );
 
   // Foto dokumentasi tambahan di luar poster utama agar tidak tampil ganda
@@ -208,23 +209,99 @@ async function KaryaDetailContent({
                 </dl>
               )}
 
-              {creditEntries.length > 0 ? (
-                <div className="pt-4 border-t border-border-subtle space-y-3">
+              {showDetailCredits ? (
+                <div className="pt-4 border-t border-border-subtle space-y-6">
                   <h2 className="text-xs font-medium uppercase tracking-[0.14em] text-accent-gold">
-                    Kredit Artistik
+                    Detail Pementasan
                   </h2>
-                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-                    {creditEntries.map(([key, value]) => (
-                      <div key={key} className="space-y-0.5">
-                        <dt className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-muted">
-                          {formatCreditKey(key)}
-                        </dt>
-                        <dd className="text-sm text-text-primary leading-[1.5]">
-                          {formatCreditValue(value)}
-                        </dd>
+
+                  {hasMainCredits(credits) ? (
+                    <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-4">
+                      {MAIN_CREDIT_ROLES.filter((role) =>
+                        Boolean(credits[role.key])
+                      ).map((role) => (
+                        <div key={role.key} className="space-y-0.5">
+                          <dt className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-muted">
+                            {role.label}
+                          </dt>
+                          <dd className="text-sm text-text-primary leading-[1.5]">
+                            {credits[role.key]}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+
+                  {hasPerformanceTeamCredits(credits) ? (
+                    <div className="pt-4 border-t border-border-subtle/70 space-y-4">
+                      <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-accent-gold">
+                        Tim Pementasan
+                      </h3>
+
+                      {credits.aktor.length > 0 ? (
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-muted">
+                            Aktor
+                          </p>
+                          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-text-primary leading-[1.5]">
+                            {credits.aktor.map((name, idx) => (
+                              <li key={`${name.toLowerCase()}-${idx}`}>
+                                {name}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+
+                      {otherPerformanceRoles.length > 0 ? (
+                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                          {otherPerformanceRoles.map((role) => (
+                            <div key={role.key} className="space-y-1">
+                              <dt className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-muted">
+                                {role.label}
+                              </dt>
+                              <dd className="text-sm text-text-primary leading-[1.5]">
+                                {credits[role.key].join(", ")}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {hasProductionCrewCredits(credits) ? (
+                    <div className="pt-4 border-t border-border-subtle/70 space-y-3">
+                      <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-accent-gold">
+                        Tim Keproduksian
+                      </h3>
+                      <div className="space-y-1.5">
+                        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-muted">
+                          {PRODUCTION_CREW_ROLE.label}
+                        </p>
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-text-primary leading-[1.5]">
+                          {credits.kerabat_produksi.map((name, idx) => (
+                            <li key={`${name.toLowerCase()}-${idx}`}>{name}</li>
+                          ))}
+                        </ul>
                       </div>
-                    ))}
-                  </dl>
+                    </div>
+                  ) : null}
+
+                  {credits.other.length > 0 ? (
+                    <dl className="pt-4 border-t border-border-subtle/70 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                      {credits.other.map((entry) => (
+                        <div key={entry.key} className="space-y-0.5">
+                          <dt className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-muted">
+                            {entry.label}
+                          </dt>
+                          <dd className="text-sm text-text-primary leading-[1.5]">
+                            {entry.values.join(", ")}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
                 </div>
               ) : null}
             </div>

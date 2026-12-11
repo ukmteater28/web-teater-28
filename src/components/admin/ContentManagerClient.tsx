@@ -16,6 +16,14 @@ import {
 } from "@/lib/utils/image-compress";
 import { detectPhotoFaceFocus } from "@/lib/utils/face-focus";
 import { formatShortDateWib } from "@/lib/utils/format";
+import {
+  countProductionCredits,
+  getCreditsSearchText,
+  parseProductionCredits,
+  serializeProductionCredits,
+  type StructuredProductionCredits,
+} from "@/lib/utils/production-credits";
+import { ProductionCreditsEditor } from "@/components/admin/ProductionCreditsEditor";
 import type {
   Announcement,
   Production,
@@ -122,8 +130,9 @@ export function ContentManagerClient({
   const [prodCategory, setProdCategory] =
     useState<ProgramCategory>("pentas-keliling");
   const [prodSynopsis, setProdSynopsis] = useState("");
-  const [prodDirector, setProdDirector] = useState("");
-  const [prodWriter, setProdWriter] = useState("");
+  const [prodCredits, setProdCredits] = useState<StructuredProductionCredits>(() =>
+    parseProductionCredits({})
+  );
   const [prodPosterUrl, setProdPosterUrl] = useState("");
   const [prodDocsText, setProdDocsText] = useState("");
   const [prodYoutubeInput, setProdYoutubeInput] = useState("");
@@ -270,14 +279,10 @@ export function ContentManagerClient({
         return false;
       }
       if (!q) return true;
-      const director =
-        typeof prod.credits?.sutradara === "string"
-          ? prod.credits.sutradara
-          : "";
       return (
         prod.title.toLowerCase().includes(q) ||
         String(prod.year).includes(q) ||
-        director.toLowerCase().includes(q)
+        getCreditsSearchText(prod.credits).includes(q)
       );
     });
   }, [productions, prodCategoryFilter, prodSearch]);
@@ -582,8 +587,7 @@ export function ContentManagerClient({
     setProdYear(String(new Date().getFullYear()));
     setProdCategory("pentas-keliling");
     setProdSynopsis("");
-    setProdDirector("");
-    setProdWriter("");
+    setProdCredits(parseProductionCredits({}));
     setProdPosterUrl("");
     setProdDocsText("");
     setProdYoutubeInput("");
@@ -605,14 +609,7 @@ export function ContentManagerClient({
     setProdYear(String(prod.year));
     setProdCategory(prod.program_category);
     setProdSynopsis(prod.synopsis);
-    setProdDirector(
-      typeof prod.credits?.sutradara === "string" ? prod.credits.sutradara : ""
-    );
-    setProdWriter(
-      typeof prod.credits?.penulis_naskah === "string"
-        ? prod.credits.penulis_naskah
-        : ""
-    );
+    setProdCredits(parseProductionCredits(prod.credits));
     setProdPosterUrl(prod.poster_url ?? "");
     setProdDocsText(prod.documentation_images.join("\n"));
     setProdYoutubeInput(prod.youtube_video_id ?? "");
@@ -632,9 +629,7 @@ export function ContentManagerClient({
     setIsSavingProd(true);
     setFeedback(null);
 
-    const credits: Record<string, string> = {};
-    if (prodDirector.trim()) credits.sutradara = prodDirector.trim();
-    if (prodWriter.trim()) credits.penulis_naskah = prodWriter.trim();
+    const credits = serializeProductionCredits(prodCredits);
 
     const docImages = Array.from(
       new Set(
@@ -1643,7 +1638,7 @@ export function ContentManagerClient({
               type="search"
               value={prodSearch}
               onChange={(e) => setProdSearch(e.target.value)}
-              placeholder="Cari judul karya, tahun, atau sutradara..."
+              placeholder="Cari judul karya, tahun, atau nama tim..."
               className="w-full sm:max-w-sm min-h-[44px] px-3.5 bg-elevated border border-border-subtle focus:border-border-strong text-sm text-text-primary placeholder:text-text-muted"
             />
             <button
@@ -1777,32 +1772,6 @@ export function ContentManagerClient({
 
                 <div className="space-y-1.5">
                   <label className="block text-xs uppercase tracking-[0.08em] text-text-secondary">
-                    Sutradara
-                  </label>
-                  <input
-                    type="text"
-                    value={prodDirector}
-                    onChange={(e) => setProdDirector(e.target.value)}
-                    placeholder="Nama sutradara"
-                    className="w-full min-h-[44px] px-3 bg-elevated border border-border-subtle text-sm text-text-primary"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs uppercase tracking-[0.08em] text-text-secondary">
-                    Penulis Naskah
-                  </label>
-                  <input
-                    type="text"
-                    value={prodWriter}
-                    onChange={(e) => setProdWriter(e.target.value)}
-                    placeholder="Nama penulis naskah"
-                    className="w-full min-h-[44px] px-3 bg-elevated border border-border-subtle text-sm text-text-primary"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block text-xs uppercase tracking-[0.08em] text-text-secondary">
                     Poster Utama
                   </label>
                   <div className="flex items-center gap-3">
@@ -1851,6 +1820,21 @@ export function ContentManagerClient({
                     `https://youtube.com/watch?v=...`
                   </p>
                 </div>
+              </div>
+
+              <div className="space-y-3 pt-1">
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                  <h4 className="font-display text-lg text-text-primary">
+                    Detail Pementasan &amp; Keproduksian
+                  </h4>
+                  <p className="text-[11px] text-text-muted">
+                    Tampil pada halaman detail karya di website publik.
+                  </p>
+                </div>
+                <ProductionCreditsEditor
+                  value={prodCredits}
+                  onChange={setProdCredits}
+                />
               </div>
 
               <div className="space-y-2">
@@ -1969,57 +1953,65 @@ export function ContentManagerClient({
                 Tidak ada karya yang cocok dengan pencarian/filter ini.
               </p>
             ) : (
-              filteredProductions.map((prod) => (
-                <div
-                  key={prod.id}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-elevated/40 transition-colors"
-                >
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="relative w-12 aspect-[4/5] bg-elevated border border-border-subtle shrink-0 overflow-hidden">
-                      <Image
-                        src={prod.poster_url || "/images/placeholder-portrait.svg"}
-                        alt={prod.title}
-                        fill
-                        sizes="48px"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="numeric-tabular text-accent-gold font-medium">
-                          {prod.year}
-                        </span>
-                        <span className="text-text-muted">
-                          · {PROGRAM_CATEGORY_LABELS[prod.program_category]}
-                        </span>
-                        {prod.is_featured ? (
-                          <span className="text-status-valid">· Unggulan</span>
-                        ) : null}
+              filteredProductions.map((prod) => {
+                const creditCount = countProductionCredits(prod.credits);
+                return (
+                  <div
+                    key={prod.id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-elevated/40 transition-colors"
+                  >
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="relative w-12 aspect-[4/5] bg-elevated border border-border-subtle shrink-0 overflow-hidden">
+                        <Image
+                          src={prod.poster_url || "/images/placeholder-portrait.svg"}
+                          alt={prod.title}
+                          fill
+                          sizes="48px"
+                          className="object-cover"
+                        />
                       </div>
-                      <p className="font-display text-xl text-text-primary truncate">
-                        {prod.title}
-                      </p>
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="numeric-tabular text-accent-gold font-medium">
+                            {prod.year}
+                          </span>
+                          <span className="text-text-muted">
+                            · {PROGRAM_CATEGORY_LABELS[prod.program_category]}
+                          </span>
+                          {creditCount > 0 ? (
+                            <span className="numeric-tabular text-text-secondary">
+                              · {creditCount} nama kredit
+                            </span>
+                          ) : null}
+                          {prod.is_featured ? (
+                            <span className="text-status-valid">· Unggulan</span>
+                          ) : null}
+                        </div>
+                        <p className="font-display text-xl text-text-primary truncate">
+                          {prod.title}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => loadProdForEdit(prod)}
+                        className="min-h-[38px] px-3 border border-border-strong text-xs uppercase tracking-[0.08em] text-text-primary hover:border-accent-red hover:text-accent-red"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProduction(prod)}
+                        className="min-h-[38px] px-3 border border-border-subtle text-xs uppercase tracking-[0.08em] text-status-error hover:border-status-error"
+                      >
+                        Hapus
+                      </button>
                     </div>
                   </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => loadProdForEdit(prod)}
-                      className="min-h-[38px] px-3 border border-border-strong text-xs uppercase tracking-[0.08em] text-text-primary hover:border-accent-red hover:text-accent-red"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteProduction(prod)}
-                      className="min-h-[38px] px-3 border border-border-subtle text-xs uppercase tracking-[0.08em] text-status-error hover:border-status-error"
-                    >
-                      Hapus
-                    </button>
-                  </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>
