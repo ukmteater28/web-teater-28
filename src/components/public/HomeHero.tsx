@@ -40,7 +40,6 @@ export function HomeHero({
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
 
   const safeReelImages = reelImages.length > 0 ? reelImages : [posterSrc];
@@ -78,9 +77,36 @@ export function HomeHero({
     const videoEl = videoRef.current;
     if (!videoEl || resolvedMode !== "video") return;
 
-    void videoEl.play().catch(() => {
-      // Fallback aman ke frame poster bila autoplay diblokir browser
-    });
+    videoEl.defaultMuted = true;
+    videoEl.muted = true;
+    videoEl.playsInline = true;
+    videoEl.setAttribute("muted", "");
+    videoEl.setAttribute("playsinline", "");
+
+    const tryPlay = () => {
+      if (videoEl.paused) {
+        void videoEl.play().catch(() => {
+          // Fallback aman ke frame poster bila autoplay diblokir browser
+        });
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (!document.hidden) {
+        tryPlay();
+      }
+    };
+
+    tryPlay();
+    videoEl.addEventListener("loadeddata", tryPlay);
+    videoEl.addEventListener("canplay", tryPlay);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      videoEl.removeEventListener("loadeddata", tryPlay);
+      videoEl.removeEventListener("canplay", tryPlay);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [resolvedMode]);
 
   // Dissolve halus lapisan video saat pengguna menggulir ke bawah (GPU-only, tanpa setState)
@@ -158,20 +184,15 @@ export function HomeHero({
             <video
               ref={videoRef}
               src={effectiveVideoSrc}
-              poster={posterSrc}
               width={1920}
               height={1080}
               autoPlay
               muted
               loop
               playsInline
-              preload="metadata"
-              onLoadedData={() => setVideoReady(true)}
-              onCanPlay={() => setVideoReady(true)}
+              preload="auto"
               onError={() => setVideoFailed(true)}
-              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${
-                videoReady ? "opacity-100" : "opacity-0"
-              }`}
+              className="relative z-[1] h-full w-full object-cover object-center bg-transparent"
             />
           </>
         ) : resolvedMode === "animation" ? (
