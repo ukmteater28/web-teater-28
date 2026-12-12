@@ -25,7 +25,7 @@ async function AdminContentManagement() {
     <AdminShell
       staff={staff}
       title="Konten Website"
-      subtitle="Kelola struktur pengurus per dimensi, Visi & Misi periode aktif, arsip karya pementasan, daftar prestasi, pengumuman, dan pembaruan daftar Bank Naskah serta Playlist YouTube."
+      subtitle="Kelola struktur pengurus per dimensi, Visi & Misi periode aktif, arsip karya pementasan, daftar prestasi, galeri foto, pengumuman, dan pembaruan daftar Bank Naskah serta Playlist YouTube."
     >
       <ContentManagerClient initialData={data} />
     </AdminShell>

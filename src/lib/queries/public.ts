@@ -7,6 +7,7 @@ import type {
   Database,
   Event,
   EventSession,
+  GalleryPhoto,
   Production,
   ProgramCategory,
   TeamMember,
@@ -477,6 +478,29 @@ export async function getAchievements(): Promise<Achievement[]> {
       .order("display_order", { ascending: true })
       .order("created_at", { ascending: false });
 
+    if (error || !data) return [];
+    return data;
+  } catch {
+    return [];
+  }
+}
+
+export async function getGalleryPhotos(limit?: number): Promise<GalleryPhoto[]> {
+  const supabase = getPublicSupabaseClient();
+  if (!supabase) return [];
+
+  try {
+    let query = supabase
+      .from("gallery_photos")
+      .select("*")
+      .order("display_order", { ascending: true })
+      .order("created_at", { ascending: false });
+
+    if (limit && limit > 0) {
+      query = query.limit(limit);
+    }
+
+    const { data, error } = await query;
     if (error || !data) return [];
     return data;
   } catch {

@@ -125,6 +125,16 @@ export type Achievement = {
   created_at: string;
 };
 
+export type GalleryPhoto = {
+  id: string;
+  image_url: string;
+  caption: string;
+  width: number | null;
+  height: number | null;
+  display_order: number;
+  created_at: string;
+};
+
 export type Event = {
   id: string;
   title: string;
@@ -401,6 +411,22 @@ export type Database = {
           created_at?: string;
         };
         Update: Partial<Omit<Achievement, "id">>;
+        Relationships: [];
+      };
+      gallery_photos: {
+        Row: GalleryPhoto;
+        Insert: Omit<
+          GalleryPhoto,
+          "id" | "created_at" | "caption" | "width" | "height" | "display_order"
+        > & {
+          id?: string;
+          caption?: string;
+          width?: number | null;
+          height?: number | null;
+          display_order?: number;
+          created_at?: string;
+        };
+        Update: Partial<Omit<GalleryPhoto, "id">>;
         Relationships: [];
       };
       events: {

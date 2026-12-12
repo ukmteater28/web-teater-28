@@ -27,6 +27,7 @@ import {
 } from "@/lib/utils/production-credits";
 import { ProductionCreditsEditor } from "@/components/admin/ProductionCreditsEditor";
 import { AchievementsAdminSection } from "@/components/admin/AchievementsAdminSection";
+import { GalleryAdminSection } from "@/components/admin/GalleryAdminSection";
 import type {
   Announcement,
   Production,
@@ -45,6 +46,7 @@ type ContentTab =
   | "vision"
   | "productions"
   | "achievements"
+  | "gallery"
   | "announcements"
   | "sync";
 
@@ -91,6 +93,7 @@ export function ContentManagerClient({
     productions,
     teamMembers,
     achievements,
+    galleryPhotos,
     announcements,
     visionMission,
   } = initialData;
@@ -1086,6 +1089,22 @@ export function ContentManagerClient({
         >
           Prestasi (
           <span className="numeric-tabular">{achievements.length}</span>)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab("gallery");
+            setFeedback(null);
+          }}
+          className={`min-h-[44px] pb-3 text-sm border-b-2 -mb-[1px] transition-colors ${
+            activeTab === "gallery"
+              ? "border-accent-red text-text-primary font-medium"
+              : "border-transparent text-text-secondary hover:text-accent-red"
+          }`}
+        >
+          Galeri (
+          <span className="numeric-tabular">{galleryPhotos.length}</span>)
         </button>
 
         <button
@@ -2254,6 +2273,16 @@ export function ContentManagerClient({
       {activeTab === "achievements" ? (
         <AchievementsAdminSection
           achievements={achievements}
+          uploadImage={uploadContentImage}
+          isUploading={isUploading}
+          onFeedback={setFeedback}
+        />
+      ) : null}
+
+      {/* Tab galeri */}
+      {activeTab === "gallery" ? (
+        <GalleryAdminSection
+          photos={galleryPhotos}
           uploadImage={uploadContentImage}
           isUploading={isUploading}
           onFeedback={setFeedback}

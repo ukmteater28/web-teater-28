@@ -12,6 +12,7 @@ import {
 } from "@/data/organization";
 import {
   getActiveTicketingEvent,
+  getGalleryPhotos,
   getProductions,
 } from "@/lib/queries/public";
 import { getYouTubePlaylistVideos } from "@/lib/services/youtube";
@@ -22,6 +23,7 @@ import {
   type ProgramPillarItem,
 } from "@/components/public/ProgramPillarsSection";
 import { YouTubeShowcase } from "@/components/public/YouTubeShowcase";
+import { GalleryMasonry } from "@/components/public/GalleryMasonry";
 
 export const metadata = buildPublicMetadata({
   title: "Teater 28 — UKM Teater 28 Universitas Siliwangi",
@@ -86,11 +88,13 @@ function HomeFallbackSkeleton() {
 async function HomeDynamicContent() {
   await connection();
 
-  const [activeEvent, productions, youtubeFeed] = await Promise.all([
-    getActiveTicketingEvent(),
-    getProductions({ limit: 50 }),
-    getYouTubePlaylistVideos(),
-  ]);
+  const [activeEvent, productions, youtubeFeed, galleryPhotos] =
+    await Promise.all([
+      getActiveTicketingEvent(),
+      getProductions({ limit: 50 }),
+      getYouTubePlaylistVideos(),
+      getGalleryPhotos(8),
+    ]);
 
   const heroVideoSrc = ORGANIZATION_IDENTITY.heroVideoPath;
 
@@ -247,6 +251,40 @@ async function HomeDynamicContent() {
           <YouTubeShowcase feed={youtubeFeed} compactHome />
         </div>
       </section>
+
+      {galleryPhotos.length > 0 ? (
+        <section
+          id="galeri"
+          aria-labelledby="galeri-heading"
+          className="scroll-mt-20 bg-canvas border-t border-border-subtle py-16 sm:py-24 lg:py-32"
+        >
+          <div className="editorial-container space-y-8 lg:space-y-12">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border-subtle pb-6">
+              <div className="space-y-2">
+                <h2
+                  id="galeri-heading"
+                  className="font-display font-medium text-[32px] sm:text-[40px] lg:text-[48px] leading-[1.06] tracking-[-0.02em] text-text-primary"
+                >
+                  Galeri
+                </h2>
+                <p className="text-sm sm:text-[15px] text-text-secondary max-w-[54ch] leading-[1.6]">
+                  Cuplikan momen latihan, belakang panggung, dan kebersamaan UKM
+                  Teater 28.
+                </p>
+              </div>
+
+              <Link
+                href="/galeri"
+                className="editorial-arrow-link shrink-0 self-start sm:self-end"
+              >
+                Lihat seluruh galeri
+              </Link>
+            </div>
+
+            <GalleryMasonry photos={galleryPhotos} compact />
+          </div>
+        </section>
+      ) : null}
     </>
   );
 }

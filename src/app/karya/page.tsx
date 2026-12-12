@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import Link from "next/link";
 import {
   buildBreadcrumbJsonLd,
   buildPublicMetadata,
@@ -96,6 +97,12 @@ export default function KaryaPage() {
             >
               Playlist YouTube
             </a>
+            <Link
+              href="/galeri"
+              className="shrink-0 whitespace-nowrap inline-flex items-center min-h-[44px] text-xs font-medium uppercase tracking-[0.14em] text-accent-gold hover:text-text-primary transition-colors duration-200"
+            >
+              Galeri →
+            </Link>
           </nav>
         </div>
       </section>

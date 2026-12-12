@@ -12,6 +12,7 @@ import type {
   BookingStatus,
   Event,
   EventSession,
+  GalleryPhoto,
   Production,
   TicketTier,
 } from "@/types/database";
@@ -953,13 +954,14 @@ export interface AdminContentData {
   productions: Production[];
   teamMembers: TeamMember[];
   achievements: Achievement[];
+  galleryPhotos: GalleryPhoto[];
   announcements: Announcement[];
   visionMission: AdminVisionMissionData;
 }
 
 export async function getAdminContentData(): Promise<AdminContentData> {
   const admin = createAdminClient();
-  const [prodRes, teamRes, achievementRes, annRes, settingsRes] =
+  const [prodRes, teamRes, achievementRes, galleryRes, annRes, settingsRes] =
     await Promise.all([
       admin
         .from("productions")
@@ -977,6 +979,11 @@ export async function getAdminContentData(): Promise<AdminContentData> {
         .from("achievements")
         .select("*")
         .order("year", { ascending: false })
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: false }),
+      admin
+        .from("gallery_photos")
+        .select("*")
         .order("display_order", { ascending: true })
         .order("created_at", { ascending: false }),
       admin
@@ -1008,6 +1015,7 @@ export async function getAdminContentData(): Promise<AdminContentData> {
         typeof row.photo_focus_y === "number" ? row.photo_focus_y : 22,
     })),
     achievements: achievementRes.data ?? [],
+    galleryPhotos: galleryRes.data ?? [],
     announcements: annRes.data ?? [],
     visionMission: {
       organization_period:

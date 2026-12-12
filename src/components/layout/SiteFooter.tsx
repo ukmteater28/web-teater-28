@@ -7,6 +7,7 @@ const FOOTER_LINKS = [
   { href: "/program", label: "Program" },
   { href: "/karya", label: "Karya" },
   { href: "/prestasi", label: "Prestasi" },
+  { href: "/galeri", label: "Galeri" },
   { href: "/bank-naskah", label: "Bank Naskah" },
   { href: "/tiket", label: "Pesan Tiket" },
   { href: "/cek-tiket", label: "Cek Tiket" },

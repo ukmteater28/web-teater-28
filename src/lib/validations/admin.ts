@@ -529,6 +529,50 @@ export const achievementCreateSchema = z.object({
 
 export const achievementUpdateSchema = achievementCreateSchema.partial();
 
+const nullableDimensionSchema = z
+  .union([
+    z.null(),
+    z.undefined(),
+    z.coerce.number().int().min(1).max(16000),
+  ])
+  .transform((v) => (typeof v === "number" ? v : null));
+
+export const galleryPhotoItemSchema = z.object({
+  image_url: z
+    .string({ error: "URL foto galeri wajib diisi." })
+    .trim()
+    .min(1, "URL foto galeri wajib diisi.")
+    .max(1000)
+    .refine(isValidUrlOrRelativePath, "URL foto galeri tidak valid."),
+  caption: z
+    .string()
+    .trim()
+    .max(240, "Keterangan foto maksimal 240 karakter.")
+    .default(""),
+  width: nullableDimensionSchema,
+  height: nullableDimensionSchema,
+  display_order: z.coerce.number().int().min(0).max(9999).default(0),
+});
+
+export const galleryPhotoCreateBodySchema = z.union([
+  z.object({
+    items: z
+      .array(galleryPhotoItemSchema)
+      .min(1, "Minimal 1 foto galeri untuk disimpan.")
+      .max(30, "Maksimal 30 foto dalam satu kali unggah."),
+  }),
+  galleryPhotoItemSchema,
+]);
+
+export const galleryPhotoUpdateSchema = z.object({
+  caption: z
+    .string()
+    .trim()
+    .max(240, "Keterangan foto maksimal 240 karakter.")
+    .optional(),
+  display_order: z.coerce.number().int().min(0).max(9999).optional(),
+});
+
 export const announcementCreateSchema = z.object({
   title: z
     .string({ error: "Judul pengumuman wajib diisi." })
