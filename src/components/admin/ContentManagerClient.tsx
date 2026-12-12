@@ -643,6 +643,8 @@ export function ContentManagerClient({
         data.lighting.length > 0 ||
         data.musik.length > 0 ||
         data.makeup_kostum.length > 0 ||
+        data.pimpinan_produksi.length > 0 ||
+        data.stage_manager.length > 0 ||
         data.kerabat_produksi.length > 0
     );
 

@@ -28,6 +28,7 @@ import {
   parseProductionCredits,
   PERFORMANCE_TEAM_ROLES,
   PRODUCTION_CREW_ROLE,
+  PRODUCTION_LEAD_ROLES,
 } from "@/lib/utils/production-credits";
 import type { ProgramCategory } from "@/types/database";
 
@@ -271,20 +272,42 @@ async function KaryaDetailContent({
                   ) : null}
 
                   {hasProductionCrewCredits(credits) ? (
-                    <div className="pt-4 border-t border-border-subtle/70 space-y-3">
+                    <div className="pt-4 border-t border-border-subtle/70 space-y-4">
                       <h3 className="text-xs font-medium uppercase tracking-[0.14em] text-accent-gold">
                         Tim Keproduksian
                       </h3>
-                      <div className="space-y-1.5">
-                        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-muted">
-                          {PRODUCTION_CREW_ROLE.label}
-                        </p>
-                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-text-primary leading-[1.5]">
-                          {credits.kerabat_produksi.map((name, idx) => (
-                            <li key={`${name.toLowerCase()}-${idx}`}>{name}</li>
+
+                      {PRODUCTION_LEAD_ROLES.some(
+                        (role) => credits[role.key].length > 0
+                      ) ? (
+                        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                          {PRODUCTION_LEAD_ROLES.filter(
+                            (role) => credits[role.key].length > 0
+                          ).map((role) => (
+                            <div key={role.key} className="space-y-1">
+                              <dt className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-muted">
+                                {role.label}
+                              </dt>
+                              <dd className="text-sm text-text-primary leading-[1.5]">
+                                {credits[role.key].join(", ")}
+                              </dd>
+                            </div>
                           ))}
-                        </ul>
-                      </div>
+                        </dl>
+                      ) : null}
+
+                      {credits.kerabat_produksi.length > 0 ? (
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-text-muted">
+                            {PRODUCTION_CREW_ROLE.label}
+                          </p>
+                          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm text-text-primary leading-[1.5]">
+                            {credits.kerabat_produksi.map((name, idx) => (
+                              <li key={`${name.toLowerCase()}-${idx}`}>{name}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
 

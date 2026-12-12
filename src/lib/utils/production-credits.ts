@@ -75,11 +75,34 @@ export const PERFORMANCE_TEAM_ROLES: readonly PerformanceTeamRoleDefinition[] = 
   },
 ];
 
+export const PRODUCTION_LEAD_ROLES: ReadonlyArray<{
+  key: "pimpinan_produksi" | "stage_manager";
+  label: string;
+  placeholder: string;
+  legacyKeys: readonly string[];
+}> = [
+  {
+    key: "pimpinan_produksi",
+    label: "Pimpinan Produksi",
+    placeholder: "Nama pimpinan produksi",
+    legacyKeys: ["pimprod"],
+  },
+  {
+    key: "stage_manager",
+    label: "Stage Manager",
+    placeholder: "Nama stage manager",
+    legacyKeys: ["manajer_panggung"],
+  },
+];
+
+export type ProductionLeadRoleKey = (typeof PRODUCTION_LEAD_ROLES)[number]["key"];
+export type ProductionCrewRoleKey = ProductionLeadRoleKey | "kerabat_produksi";
+
 export const PRODUCTION_CREW_ROLE = {
   key: "kerabat_produksi",
   label: "Kerabat Produksi",
   placeholder: "Tambahkan nama kerabat produksi (bisa tempel banyak nama)",
-  legacyKeys: ["pimpinan_produksi", "tim_produksi"],
+  legacyKeys: ["tim_produksi"],
 } as const;
 
 export interface OtherCreditEntry {
@@ -97,6 +120,8 @@ export interface StructuredProductionCredits {
   lighting: string[];
   musik: string[];
   makeup_kostum: string[];
+  pimpinan_produksi: string[];
+  stage_manager: string[];
   kerabat_produksi: string[];
   other: OtherCreditEntry[];
 }
@@ -186,6 +211,7 @@ function resolveListField(
 const KNOWN_CREDIT_KEYS = new Set<string>([
   ...MAIN_CREDIT_ROLES.map((r) => r.key),
   ...PERFORMANCE_TEAM_ROLES.flatMap((r) => [r.key, ...r.legacyKeys]),
+  ...PRODUCTION_LEAD_ROLES.flatMap((r) => [r.key, ...r.legacyKeys]),
   PRODUCTION_CREW_ROLE.key,
   ...PRODUCTION_CREW_ROLE.legacyKeys,
 ]);
@@ -227,6 +253,12 @@ export function parseProductionCredits(
       "rias_kostum",
       "kostum",
     ]),
+    pimpinan_produksi: resolveListField(source, "pimpinan_produksi", [
+      "pimprod",
+    ]),
+    stage_manager: resolveListField(source, "stage_manager", [
+      "manajer_panggung",
+    ]),
     kerabat_produksi: resolveListField(
       source,
       PRODUCTION_CREW_ROLE.key,
@@ -255,6 +287,13 @@ export function serializeProductionCredits(
     const list = dedupeCaseInsensitive(credits[role.key]);
     if (list.length > 0) {
       result[role.key] = list;
+    }
+  }
+
+  for (const role of PRODUCTION_LEAD_ROLES) {
+    const leadList = dedupeCaseInsensitive(credits[role.key]);
+    if (leadList.length > 0) {
+      result[role.key] = leadList;
     }
   }
 
@@ -290,7 +329,10 @@ export function hasPerformanceTeamCredits(
 export function hasProductionCrewCredits(
   credits: StructuredProductionCredits
 ): boolean {
-  return credits.kerabat_produksi.length > 0;
+  return (
+    PRODUCTION_LEAD_ROLES.some((role) => credits[role.key].length > 0) ||
+    credits.kerabat_produksi.length > 0
+  );
 }
 
 export function hasAnyProductionCredits(
@@ -316,6 +358,9 @@ export function countProductionCredits(
   for (const role of PERFORMANCE_TEAM_ROLES) {
     count += parsed[role.key].length;
   }
+  for (const role of PRODUCTION_LEAD_ROLES) {
+    count += parsed[role.key].length;
+  }
   count += parsed.kerabat_produksi.length;
   for (const entry of parsed.other) {
     count += entry.values.length;
@@ -337,6 +382,8 @@ export function getCreditsSearchText(
     ...parsed.lighting,
     ...parsed.musik,
     ...parsed.makeup_kostum,
+    ...parsed.pimpinan_produksi,
+    ...parsed.stage_manager,
     ...parsed.kerabat_produksi,
     ...parsed.other.flatMap((entry) => entry.values),
   ];
@@ -355,6 +402,8 @@ export interface ExtractedPosterProductionData {
   lighting: string[];
   musik: string[];
   makeup_kostum: string[];
+  pimpinan_produksi: string[];
+  stage_manager: string[];
   kerabat_produksi: string[];
 }
 
@@ -407,6 +456,11 @@ export function mergeExtractedProductionCredits(
     lighting: mergeList(current.lighting, extracted.lighting),
     musik: mergeList(current.musik, extracted.musik),
     makeup_kostum: mergeList(current.makeup_kostum, extracted.makeup_kostum),
+    pimpinan_produksi: mergeList(
+      current.pimpinan_produksi,
+      extracted.pimpinan_produksi
+    ),
+    stage_manager: mergeList(current.stage_manager, extracted.stage_manager),
     kerabat_produksi: mergeList(
       current.kerabat_produksi,
       extracted.kerabat_produksi

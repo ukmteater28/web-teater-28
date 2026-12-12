@@ -54,6 +54,14 @@ const extractedSchema = z.object({
     .array(z.string().trim().min(1).max(120))
     .max(150)
     .default([]),
+  pimpinan_produksi: z
+    .array(z.string().trim().min(1).max(120))
+    .max(150)
+    .default([]),
+  stage_manager: z
+    .array(z.string().trim().min(1).max(120))
+    .max(150)
+    .default([]),
   kerabat_produksi: z
     .array(z.string().trim().min(1).max(120))
     .max(150)
@@ -76,7 +84,9 @@ Aturan ketat:
    - lighting: Penata Cahaya / Penata Lampu / Lighting / Tata Cahaya.
    - musik: Penata Musik / Pemusik / Ilustrasi Musik / Sound / Tata Suara / Penata Bunyi.
    - makeup_kostum: Tata Rias / Make Up / Makeup / Penata Rias / Busana / Kostum / Wardrobe.
-   - kerabat_produksi: Kerabat Produksi / Pimpinan Produksi (Pimprod) / Sekretaris / Bendahara / Stage Manager / Koordinator / Humas / Publikasi / Dokumentasi / Desain / Ticketing / Konsumsi / Logistik / Perlengkapan / Keamanan / Kru Produksi / Panitia lainnya.`;
+   - pimpinan_produksi: Nama Pimpinan Produksi / Pimprod.
+   - stage_manager: Nama Stage Manager / Manajer Panggung.
+   - kerabat_produksi: Kerabat Produksi / Sekretaris / Bendahara / Koordinator / Humas / Publikasi / Dokumentasi / Desain / Ticketing / Konsumsi / Logistik / Perlengkapan / Keamanan / Kru Produksi / Panitia lainnya (di luar Pimpinan Produksi dan Stage Manager).`;
 
 const RESPONSE_SCHEMA = {
   type: "OBJECT",
@@ -91,6 +101,8 @@ const RESPONSE_SCHEMA = {
     lighting: { type: "ARRAY", items: { type: "STRING" } },
     musik: { type: "ARRAY", items: { type: "STRING" } },
     makeup_kostum: { type: "ARRAY", items: { type: "STRING" } },
+    pimpinan_produksi: { type: "ARRAY", items: { type: "STRING" } },
+    stage_manager: { type: "ARRAY", items: { type: "STRING" } },
     kerabat_produksi: { type: "ARRAY", items: { type: "STRING" } },
   },
   required: [
@@ -104,6 +116,8 @@ const RESPONSE_SCHEMA = {
     "lighting",
     "musik",
     "makeup_kostum",
+    "pimpinan_produksi",
+    "stage_manager",
     "kerabat_produksi",
   ],
 };

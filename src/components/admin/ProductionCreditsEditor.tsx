@@ -5,8 +5,10 @@ import {
   MAIN_CREDIT_ROLES,
   PERFORMANCE_TEAM_ROLES,
   PRODUCTION_CREW_ROLE,
+  PRODUCTION_LEAD_ROLES,
   splitNamesFromText,
   type PerformanceTeamRoleKey,
+  type ProductionLeadRoleKey,
   type StructuredProductionCredits,
 } from "@/lib/utils/production-credits";
 
@@ -174,6 +176,16 @@ export function ProductionCreditsEditor({
     });
   };
 
+  const updateProductionLeadRole = (
+    roleKey: ProductionLeadRoleKey,
+    nextNames: string[]
+  ) => {
+    onChange({
+      ...value,
+      [roleKey]: nextNames,
+    });
+  };
+
   return (
     <div className="space-y-4">
       {/* 1. Kredit Utama Pementasan */}
@@ -257,15 +269,31 @@ export function ProductionCreditsEditor({
         </div>
       </div>
 
-      {/* 3. Tim Keproduksian / Kerabat Produksi */}
-      <div className="border border-border-subtle bg-canvas/50 p-4 sm:p-5 space-y-4">
+      {/* 3. Tim Keproduksian (Pimpinan Produksi, Stage Manager, Kerabat Produksi) */}
+      <div className="border border-border-subtle bg-canvas/50 p-4 sm:p-5 space-y-5">
         <div className="space-y-1 border-b border-border-subtle pb-3">
           <h4 className="text-xs font-medium uppercase tracking-[0.12em] text-accent-gold">
             Tim Keproduksian
           </h4>
           <p className="text-[11px] text-text-muted leading-[1.5]">
-            Tambahkan seluruh nama kerabat produksi yang terlibat (bisa lebih dari satu orang).
+            Isi pimpinan produksi, stage manager, serta seluruh nama kerabat
+            produksi yang terlibat.
           </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pb-4 border-b border-border-subtle/70">
+          {PRODUCTION_LEAD_ROLES.map((role) => (
+            <MultiNameField
+              key={role.key}
+              id={`prod-credit-${role.key}`}
+              label={role.label}
+              placeholder={role.placeholder}
+              names={value[role.key]}
+              onChange={(nextNames) =>
+                updateProductionLeadRole(role.key, nextNames)
+              }
+            />
+          ))}
         </div>
 
         <MultiNameField
