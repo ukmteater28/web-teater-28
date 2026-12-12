@@ -1,16 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { ORGANIZATION_IDENTITY } from "@/data/organization";
 
 const STORAGE_KEY = "t28_intro_played_v4";
 
 /**
- * Animasi Pembuka Blur-to-Focus Logo UKM Teater 28.
- * - Background halaman tampil ter-blur halus (`backdrop-filter: blur(18px)` < 20px
- *   sesuai batas performa animasi blur Safari/mobile) dengan Logo 28 di tengah.
- * - Begitu halaman selesai dimuat, logo memudar halus dan latar langsung unblur
- *   (`blur(18px)` -> `blur(0px)` + `opacity: 1` -> `0`) menuju panggung Hero.
+ * Animasi Pembuka Logo UKM Teater 28 berbasis GPU-only (transform + opacity).
+ * - Tidak memakai animasi backdrop-filter/blur agar tetap 60/120fps di perangkat mobile.
+ * - Siap begitu DOM terurai (`DOMContentLoaded`) tanpa tertahan unduhan video hero.
  * - Tampil sekali per sesi, dapat dilewati seketika dengan klik/ketuk atau Escape.
  */
 export function StageIntroLoader() {
@@ -39,10 +38,10 @@ export function StageIntroLoader() {
     document.body.style.overflow = "hidden";
 
     let minElapsed = false;
-    let docReady = document.readyState === "complete";
+    let domReady = document.readyState !== "loading";
 
     const tryRelease = () => {
-      if (minElapsed && docReady) {
+      if (minElapsed && domReady) {
         startExit();
       }
     };
@@ -50,14 +49,14 @@ export function StageIntroLoader() {
     const minTimer = window.setTimeout(() => {
       minElapsed = true;
       tryRelease();
-    }, 1250);
+    }, 600);
 
     const maxCapTimer = window.setTimeout(() => {
       startExit();
-    }, 1900);
+    }, 1050);
 
-    const onLoad = () => {
-      docReady = true;
+    const onDomReady = () => {
+      domReady = true;
       tryRelease();
     };
 
@@ -67,15 +66,15 @@ export function StageIntroLoader() {
       }
     };
 
-    if (!docReady) {
-      window.addEventListener("load", onLoad, { once: true });
+    if (!domReady) {
+      document.addEventListener("DOMContentLoaded", onDomReady, { once: true });
     }
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
       window.clearTimeout(minTimer);
       window.clearTimeout(maxCapTimer);
-      window.removeEventListener("load", onLoad);
+      document.removeEventListener("DOMContentLoaded", onDomReady);
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = prevOverflow;
     };
@@ -88,7 +87,7 @@ export function StageIntroLoader() {
     const finishTimer = window.setTimeout(() => {
       delete document.documentElement.dataset.introActive;
       setPhase("done");
-    }, 820);
+    }, 460);
 
     return () => window.clearTimeout(finishTimer);
   }, [phase]);
@@ -109,7 +108,7 @@ export function StageIntroLoader() {
         isExiting ? "pointer-events-none" : ""
       }`}
     >
-      {/* Lapisan Latar Frosted Blur -> Unblur Halus */}
+      {/* Lapisan Latar Tirai Gelap GPU-Only */}
       <div
         aria-hidden="true"
         className="stage-intro-backdrop absolute inset-0"
@@ -127,14 +126,13 @@ export function StageIntroLoader() {
         />
 
         <div className="stage-intro-emblem relative">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <Image
             src={ORGANIZATION_IDENTITY.logoPath}
             alt="Logo UKM Teater 28 Universitas Siliwangi"
             width={148}
             height={146}
-            loading="eager"
-            decoding="sync"
+            priority
+            sizes="(max-width: 640px) 116px, 148px"
             className="w-[116px] h-auto sm:w-[148px] object-contain"
           />
         </div>

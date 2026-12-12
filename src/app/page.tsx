@@ -11,7 +11,7 @@ import {
   TEAM_DIMENSIONS,
 } from "@/data/organization";
 import {
-  getActiveTicketingEvent,
+  getCachedActiveTicketingEvent,
   getGalleryPhotos,
   getProductions,
 } from "@/lib/queries/public";
@@ -48,101 +48,220 @@ function formatSessionShortWib(iso: string | null): string {
   }).format(date);
 }
 
-function HomeFallbackSkeleton() {
+function DefaultHomeHeroActions() {
   return (
-    <section className="relative min-h-[100dvh] w-full overflow-hidden bg-canvas flex flex-col justify-end">
-      <div className="absolute inset-0">
-        <video
-          src={ORGANIZATION_IDENTITY.heroVideoPath}
-          poster={ORGANIZATION_IDENTITY.heroImagePath}
-          width={1920}
-          height={1080}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          className="h-full w-full object-cover object-center"
-        />
-      </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10"
-        style={{
-          background:
-            "linear-gradient(to top, #0C0A09 0%, rgba(12, 10, 9, 0.86) 28%, rgba(12, 10, 9, 0.36) 58%, rgba(12, 10, 9, 0.42) 100%)",
-        }}
-      />
-      <div className="relative z-20 editorial-container pt-28 pb-12 space-y-5">
-        <h1 className="font-display font-medium text-[38px] sm:text-[54px] lg:text-[72px] leading-[1.0] tracking-[-0.025em] text-text-primary">
-          {ORGANIZATION_IDENTITY.slogan}
-        </h1>
-        <p className="text-[15px] sm:text-base lg:text-lg leading-[1.6] text-text-primary/85 max-w-[48ch]">
-          UKM Teater 28 Universitas Siliwangi. {ORGANIZATION_IDENTITY.tagline}.
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <a href="#program" className="btn-primary-action">
+        Program kerja
+      </a>
+      <Link href="/tentang" className="editorial-arrow-link">
+        Profil &amp; kepengurusan
+      </Link>
+    </div>
+  );
+}
+
+async function HomeHeroActiveEventSlot() {
+  await connection();
+  const activeEvent = await getCachedActiveTicketingEvent();
+
+  if (!activeEvent) {
+    return <DefaultHomeHeroActions />;
+  }
+
+  const nextSessionLabel = formatSessionShortWib(
+    activeEvent.next_session_datetime
+  );
+
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-border-control bg-canvas/95 p-4 sm:px-5 sm:py-4 max-w-2xl">
+      <div className="space-y-1 min-w-0">
+        <div className="flex items-center gap-2 text-xs font-medium text-accent-gold">
+          <span className="inline-block size-1.5 rounded-full bg-accent-gold" />
+          <span>Penjualan dibuka</span>
+          <span className="numeric-tabular text-text-secondary">
+            · Sisa {activeEvent.total_remaining_quota} tiket
+          </span>
+        </div>
+        <p className="font-display font-medium text-xl sm:text-2xl leading-[1.15] text-text-primary">
+          {activeEvent.title}
         </p>
+        <p className="text-xs leading-[1.5] text-text-secondary">
+          {activeEvent.venue || "Panggung Utama"}
+          {nextSessionLabel ? ` · ${nextSessionLabel} WIB` : ""}
+        </p>
+      </div>
+
+      <Link
+        href={`/event/${activeEvent.slug}`}
+        className="btn-primary-action w-full sm:w-auto shrink-0"
+      >
+        Pesan tiket
+      </Link>
+    </div>
+  );
+}
+
+function PlaylistSectionSkeleton() {
+  return (
+    <section
+      id="playlist"
+      aria-labelledby="playlist-heading"
+      className="scroll-mt-20 bg-surface-alt border-t border-border-subtle py-16 sm:py-24 lg:py-32"
+    >
+      <div className="editorial-container space-y-8 lg:space-y-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border-subtle pb-6">
+          <div className="space-y-2">
+            <h2
+              id="playlist-heading"
+              className="font-display font-medium text-[32px] sm:text-[40px] lg:text-[48px] leading-[1.06] tracking-[-0.02em] text-text-primary"
+            >
+              Rekaman pementasan
+            </h2>
+            <p className="text-sm sm:text-[15px] text-text-secondary max-w-[54ch] leading-[1.6]">
+              Pentas Keliling, Monolog, dan Ujian Resital langsung dari kanal
+              YouTube UKM Teater 28.
+            </p>
+          </div>
+
+          <Link
+            href="/karya"
+            className="editorial-arrow-link shrink-0 self-start sm:self-end"
+          >
+            Arsip poster &amp; karya
+          </Link>
+        </div>
+
+        <div className="py-6 border-y border-border-subtle text-sm text-text-secondary">
+          Memuat daftar rekaman pementasan YouTube...
+        </div>
       </div>
     </section>
   );
 }
 
-async function HomeDynamicContent() {
+async function HomePlaylistSection() {
   await connection();
 
-  const [activeEvent, productions, youtubeFeed, galleryPhotos] =
-    await Promise.all([
-      getActiveTicketingEvent(),
-      getProductions({ limit: 50 }),
-      getYouTubePlaylistVideos(),
-      getGalleryPhotos(8),
-    ]);
+  const [productions, youtubeFeed] = await Promise.all([
+    getProductions({ limit: 50 }),
+    getYouTubePlaylistVideos(),
+  ]);
 
-  const heroVideoSrc = ORGANIZATION_IDENTITY.heroVideoPath;
-
-  const heroPosterSrc =
-    ORGANIZATION_IDENTITY.heroImagePath;
-
-  const heroReelImages = [
-    ORGANIZATION_IDENTITY.heroImagePath,
-    ...PROGRAMS.map((p) => p.coverImage),
-  ].slice(0, 4);
-
-  const programPillars: ProgramPillarItem[] = PROGRAMS.map((program) => {
-    const archiveCount = productions.filter(
-      (prod) => prod.program_category === program.category
-    ).length;
-
-    return {
-      slug: program.slug,
-      orderLabel: program.orderLabel,
-      title: program.title,
-      summary: program.summary,
-      imageSrc: program.coverImage,
-      imageAlt: `Dokumentasi program ${program.title} UKM Teater 28`,
-      archiveCount: archiveCount > 0 ? archiveCount : undefined,
-    };
-  });
-
-  const creativeDimensions = TEAM_DIMENSIONS.filter((dim) => dim.key !== "inti");
+  const compactFeed = {
+    ...youtubeFeed,
+    videos: youtubeFeed.videos.map((video) => ({
+      ...video,
+      description: "",
+    })),
+  };
 
   return (
-    <>
+    <section
+      id="playlist"
+      aria-labelledby="playlist-heading"
+      className="scroll-mt-20 bg-surface-alt border-t border-border-subtle py-16 sm:py-24 lg:py-32"
+    >
+      <div className="editorial-container space-y-8 lg:space-y-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border-subtle pb-6">
+          <div className="space-y-2">
+            <h2
+              id="playlist-heading"
+              className="font-display font-medium text-[32px] sm:text-[40px] lg:text-[48px] leading-[1.06] tracking-[-0.02em] text-text-primary"
+            >
+              Rekaman pementasan
+            </h2>
+            <p className="text-sm sm:text-[15px] text-text-secondary max-w-[54ch] leading-[1.6]">
+              Pentas Keliling, Monolog, dan Ujian Resital langsung dari kanal
+              YouTube UKM Teater 28.
+            </p>
+          </div>
+
+          <Link
+            href="/karya"
+            className="editorial-arrow-link shrink-0 self-start sm:self-end"
+          >
+            Arsip {productions.length} poster &amp; karya
+          </Link>
+        </div>
+
+        <YouTubeShowcase feed={compactFeed} compactHome />
+      </div>
+    </section>
+  );
+}
+
+async function HomeGallerySection() {
+  await connection();
+  const galleryPhotos = await getGalleryPhotos(8);
+
+  if (galleryPhotos.length === 0) {
+    return null;
+  }
+
+  return (
+    <section
+      id="galeri"
+      aria-labelledby="galeri-heading"
+      className="scroll-mt-20 bg-canvas border-t border-border-subtle py-16 sm:py-24 lg:py-32"
+    >
+      <div className="editorial-container space-y-8 lg:space-y-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border-subtle pb-6">
+          <div className="space-y-2">
+            <h2
+              id="galeri-heading"
+              className="font-display font-medium text-[32px] sm:text-[40px] lg:text-[48px] leading-[1.06] tracking-[-0.02em] text-text-primary"
+            >
+              Galeri
+            </h2>
+            <p className="text-sm sm:text-[15px] text-text-secondary max-w-[54ch] leading-[1.6]">
+              Cuplikan momen latihan, belakang panggung, dan kebersamaan UKM
+              Teater 28.
+            </p>
+          </div>
+
+          <Link
+            href="/galeri"
+            className="editorial-arrow-link shrink-0 self-start sm:self-end"
+          >
+            Lihat seluruh galeri
+          </Link>
+        </div>
+
+        <GalleryMasonry photos={galleryPhotos} compact />
+      </div>
+    </section>
+  );
+}
+
+const STATIC_HERO_REEL_IMAGES = [
+  ORGANIZATION_IDENTITY.heroImagePath,
+  ...PROGRAMS.map((p) => p.coverImage),
+].slice(0, 4);
+
+const STATIC_PROGRAM_PILLARS: ProgramPillarItem[] = PROGRAMS.map((program) => ({
+  slug: program.slug,
+  orderLabel: program.orderLabel,
+  title: program.title,
+  summary: program.summary,
+  imageSrc: program.coverImage,
+  imageAlt: `Dokumentasi program ${program.title} UKM Teater 28`,
+}));
+
+const CREATIVE_DIMENSIONS = TEAM_DIMENSIONS.filter((dim) => dim.key !== "inti");
+
+export default function HomePage() {
+  return (
+    <PublicShell>
       <HomeHero
-        videoSrc={heroVideoSrc}
-        posterSrc={heroPosterSrc}
+        videoSrc={ORGANIZATION_IDENTITY.heroVideoPath}
+        posterSrc={ORGANIZATION_IDENTITY.heroImagePath}
         posterAlt="Dokumentasi pementasan UKM Teater 28 Universitas Siliwangi"
-        reelImages={heroReelImages}
-        activeEvent={
-          activeEvent
-            ? {
-              title: activeEvent.title,
-              slug: activeEvent.slug,
-              venue: activeEvent.venue,
-              nextSessionLabel: formatSessionShortWib(
-                activeEvent.next_session_datetime
-              ),
-              totalRemainingQuota: activeEvent.total_remaining_quota,
-            }
-            : null
+        reelImages={STATIC_HERO_REEL_IMAGES}
+        actionSlot={
+          <Suspense fallback={<DefaultHomeHeroActions />}>
+            <HomeHeroActiveEventSlot />
+          </Suspense>
         }
         slogan={ORGANIZATION_IDENTITY.slogan}
         tagline={ORGANIZATION_IDENTITY.tagline}
@@ -202,7 +321,7 @@ async function HomeDynamicContent() {
               <div className="pt-4 border-t border-border-subtle flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-muted">
                   <span className="font-medium text-accent-gold">Empat dimensi</span>
-                  {creativeDimensions.map((dim) => (
+                  {CREATIVE_DIMENSIONS.map((dim) => (
                     <span key={dim.key} className="text-text-secondary">
                       {dim.shortLabel}
                     </span>
@@ -218,82 +337,14 @@ async function HomeDynamicContent() {
         </div>
       </section>
 
-      <ProgramPillarsSection pillars={programPillars} />
+      <ProgramPillarsSection pillars={STATIC_PROGRAM_PILLARS} />
 
-      <section
-        id="playlist"
-        aria-labelledby="playlist-heading"
-        className="scroll-mt-20 bg-surface-alt border-t border-border-subtle py-16 sm:py-24 lg:py-32"
-      >
-        <div className="editorial-container space-y-8 lg:space-y-12">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border-subtle pb-6">
-            <div className="space-y-2">
-              <h2
-                id="playlist-heading"
-                className="font-display font-medium text-[32px] sm:text-[40px] lg:text-[48px] leading-[1.06] tracking-[-0.02em] text-text-primary"
-              >
-                Rekaman pementasan
-              </h2>
-              <p className="text-sm sm:text-[15px] text-text-secondary max-w-[54ch] leading-[1.6]">
-                Pentas Keliling, Monolog, dan Ujian Resital langsung dari kanal
-                YouTube UKM Teater 28.
-              </p>
-            </div>
+      <Suspense fallback={<PlaylistSectionSkeleton />}>
+        <HomePlaylistSection />
+      </Suspense>
 
-            <Link
-              href="/karya"
-              className="editorial-arrow-link shrink-0 self-start sm:self-end"
-            >
-              Arsip {productions.length} poster &amp; karya
-            </Link>
-          </div>
-
-          <YouTubeShowcase feed={youtubeFeed} compactHome />
-        </div>
-      </section>
-
-      {galleryPhotos.length > 0 ? (
-        <section
-          id="galeri"
-          aria-labelledby="galeri-heading"
-          className="scroll-mt-20 bg-canvas border-t border-border-subtle py-16 sm:py-24 lg:py-32"
-        >
-          <div className="editorial-container space-y-8 lg:space-y-12">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border-subtle pb-6">
-              <div className="space-y-2">
-                <h2
-                  id="galeri-heading"
-                  className="font-display font-medium text-[32px] sm:text-[40px] lg:text-[48px] leading-[1.06] tracking-[-0.02em] text-text-primary"
-                >
-                  Galeri
-                </h2>
-                <p className="text-sm sm:text-[15px] text-text-secondary max-w-[54ch] leading-[1.6]">
-                  Cuplikan momen latihan, belakang panggung, dan kebersamaan UKM
-                  Teater 28.
-                </p>
-              </div>
-
-              <Link
-                href="/galeri"
-                className="editorial-arrow-link shrink-0 self-start sm:self-end"
-              >
-                Lihat seluruh galeri
-              </Link>
-            </div>
-
-            <GalleryMasonry photos={galleryPhotos} compact />
-          </div>
-        </section>
-      ) : null}
-    </>
-  );
-}
-
-export default function HomePage() {
-  return (
-    <PublicShell>
-      <Suspense fallback={<HomeFallbackSkeleton />}>
-        <HomeDynamicContent />
+      <Suspense fallback={null}>
+        <HomeGallerySection />
       </Suspense>
     </PublicShell>
   );

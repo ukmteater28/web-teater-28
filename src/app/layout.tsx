@@ -137,6 +137,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${gambetta.variable} ${satoshi.variable} h-full antialiased`}
     >
       <head>
+        <link
+          rel="preconnect"
+          href="https://osbmfjhddjiqyqzeyyvt.supabase.co"
+          crossOrigin="anonymous"
+        />
+        <link rel="dns-prefetch" href="https://i.ytimg.com" />
         <script dangerouslySetInnerHTML={{ __html: INTRO_GATE_SCRIPT }} />
         <JsonLd data={buildRootSeoGraph(origin)} />
       </head>

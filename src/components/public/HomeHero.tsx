@@ -18,7 +18,8 @@ export interface HomeHeroProps {
   posterSrc: string;
   posterAlt: string;
   reelImages: string[];
-  activeEvent: HomeHeroActiveEvent | null;
+  activeEvent?: HomeHeroActiveEvent | null;
+  actionSlot?: React.ReactNode;
   slogan: string;
   tagline: string;
 }
@@ -28,7 +29,8 @@ export function HomeHero({
   posterSrc = ORGANIZATION_IDENTITY.heroImagePath,
   posterAlt,
   reelImages = [],
-  activeEvent,
+  activeEvent = null,
+  actionSlot,
   slogan,
   tagline,
 }: HomeHeroProps) {
@@ -38,6 +40,7 @@ export function HomeHero({
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
   const [activeSlide, setActiveSlide] = useState(0);
 
   const safeReelImages = reelImages.length > 0 ? reelImages : [posterSrc];
@@ -142,20 +145,35 @@ export function HomeHero({
         className="absolute inset-0 will-change-transform"
       >
         {resolvedMode === "video" && effectiveVideoSrc ? (
-          <video
-            ref={videoRef}
-            src={effectiveVideoSrc}
-            poster={posterSrc}
-            width={1920}
-            height={1080}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            onError={() => setVideoFailed(true)}
-            className="h-full w-full object-cover object-center"
-          />
+          <>
+            <Image
+              src={posterSrc}
+              alt={posterAlt}
+              fill
+              priority
+              fetchPriority="high"
+              sizes="100vw"
+              className="object-cover object-center"
+            />
+            <video
+              ref={videoRef}
+              src={effectiveVideoSrc}
+              poster={posterSrc}
+              width={1920}
+              height={1080}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              onLoadedData={() => setVideoReady(true)}
+              onCanPlay={() => setVideoReady(true)}
+              onError={() => setVideoFailed(true)}
+              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500 ${
+                videoReady ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          </>
         ) : resolvedMode === "animation" ? (
           <div className="relative h-full w-full">
             {safeReelImages.map((src, idx) => {
@@ -223,7 +241,9 @@ export function HomeHero({
           </p>
 
           <div className="pt-2">
-            {activeEvent ? (
+            {actionSlot !== undefined ? (
+              actionSlot
+            ) : activeEvent ? (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-border-control bg-canvas/95 p-4 sm:px-5 sm:py-4 max-w-2xl">
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 text-xs font-medium text-accent-gold">

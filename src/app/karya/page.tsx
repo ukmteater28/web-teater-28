@@ -27,6 +27,14 @@ async function KaryaDynamicContent() {
     getYouTubePlaylistVideos(),
   ]);
 
+  const compactFeed = {
+    ...youtubeFeed,
+    videos: youtubeFeed.videos.map((video) => ({
+      ...video,
+      description: "",
+    })),
+  };
+
   return (
     <>
       {/* 1. ARSIP PEMENTASAN */}
@@ -59,7 +67,7 @@ async function KaryaDynamicContent() {
             </p>
           </div>
 
-          <YouTubeShowcase feed={youtubeFeed} />
+          <YouTubeShowcase feed={compactFeed} />
         </div>
       </section>
     </>

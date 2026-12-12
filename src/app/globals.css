@@ -358,7 +358,7 @@
   transform: translate3d(4px, 0, 0);
 }
 
-/* Preloader blur-to-focus logo (radius <= 18px agar tetap mulus 60/120fps) */
+/* Preloader GPU-only (transform + opacity agar tetap mulus 60/120fps di mobile) */
 
 .stage-intro-overlay {
   display: none;
@@ -369,53 +369,36 @@ html[data-intro-active="1"] .stage-intro-overlay {
 }
 
 .stage-intro-backdrop {
-  background-color: rgba(12, 10, 9, 0.62);
-  -webkit-backdrop-filter: blur(18px) saturate(1.08);
-  backdrop-filter: blur(18px) saturate(1.08);
+  background-color: rgba(12, 10, 9, 0.94);
   opacity: 1;
-  will-change: opacity, backdrop-filter;
-  transition:
-    backdrop-filter 760ms var(--ease-editorial),
-    -webkit-backdrop-filter 760ms var(--ease-editorial),
-    opacity 760ms var(--ease-editorial),
-    background-color 760ms var(--ease-editorial);
+  transition: opacity 420ms var(--ease-editorial);
 }
 
 .stage-intro-overlay[data-exiting="true"] .stage-intro-backdrop {
-  background-color: rgba(12, 10, 9, 0);
-  -webkit-backdrop-filter: blur(0px) saturate(1);
-  backdrop-filter: blur(0px) saturate(1);
   opacity: 0;
 }
 
 .stage-intro-core {
   opacity: 1;
   transform: scale3d(1, 1, 1);
-  filter: blur(0px);
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
   transition:
-    opacity 420ms var(--ease-editorial),
-    transform 520ms var(--ease-editorial),
-    filter 420ms var(--ease-editorial);
+    opacity 320ms var(--ease-editorial),
+    transform 380ms var(--ease-editorial);
 }
 
 .stage-intro-overlay[data-exiting="true"] .stage-intro-core {
   opacity: 0;
-  transform: scale3d(1.05, 1.05, 1);
-  filter: blur(6px);
+  transform: scale3d(1.04, 1.04, 1);
 }
 
 @keyframes stageSpotlight {
   0% {
     opacity: 0;
-    transform: scale3d(0.8, 0.8, 1);
-  }
-  50% {
-    opacity: 0.72;
-    transform: scale3d(1.04, 1.04, 1);
+    transform: scale3d(0.84, 0.84, 1);
   }
   100% {
-    opacity: 0.48;
+    opacity: 0.56;
     transform: scale3d(1, 1, 1);
   }
 }
@@ -423,22 +406,20 @@ html[data-intro-active="1"] .stage-intro-overlay {
 @keyframes stageEmblemEnter {
   0% {
     opacity: 0;
-    transform: scale3d(0.94, 0.94, 1);
-    filter: blur(6px);
+    transform: scale3d(0.95, 0.95, 1);
   }
   100% {
     opacity: 1;
     transform: scale3d(1, 1, 1);
-    filter: blur(0px);
   }
 }
 
 .stage-intro-spotlight {
-  animation: stageSpotlight 1.2s var(--ease-editorial) both;
+  animation: stageSpotlight 520ms var(--ease-editorial) both;
 }
 
 .stage-intro-emblem {
-  animation: stageEmblemEnter 1050ms var(--ease-editorial) 80ms both;
+  animation: stageEmblemEnter 460ms var(--ease-editorial) 40ms both;
 }
 
 @keyframes heroMaskUp {

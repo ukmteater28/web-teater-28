@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
@@ -14,6 +16,16 @@ import type {
   TicketTier,
 } from "@/types/database";
 import { ORGANIZATION_IDENTITY, VISION_MISSION } from "@/data/organization";
+
+export const PUBLIC_CACHE_TAGS = {
+  settings: "public-settings",
+  productions: "public-productions",
+  team: "public-team",
+  achievements: "public-achievements",
+  gallery: "public-gallery",
+  announcements: "public-announcements",
+  events: "public-events",
+} as const;
 
 // Konstanta dan tipe turunan publik
 
@@ -165,20 +177,24 @@ function normalizeEventRow(raw: RawEventRow): EventWithSessions {
   };
 }
 
-// Query publik server-side
+// Query publik server-side dengan caching + deduplikasi per-request
 
-export async function getAppSettings(): Promise<AppSettings> {
-  const supabase = getPublicSupabaseClient();
-  if (!supabase) return DEFAULT_APP_SETTINGS;
+const fetchAppSettingsCached = unstable_cache(
+  async (): Promise<AppSettings> => {
+    const supabase = getPublicSupabaseClient();
+    if (!supabase) return DEFAULT_APP_SETTINGS;
 
-  try {
     const { data, error } = await supabase
       .from("app_settings")
       .select("*")
       .eq("id", 1)
       .maybeSingle();
 
-    if (error || !data) {
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    if (!data) {
       return DEFAULT_APP_SETTINGS;
     }
 
@@ -201,20 +217,153 @@ export async function getAppSettings(): Promise<AppSettings> {
           ? missionItems
           : DEFAULT_APP_SETTINGS.mission_items,
     };
+  },
+  ["public-app-settings"],
+  { revalidate: 300, tags: [PUBLIC_CACHE_TAGS.settings] }
+);
+
+export const getAppSettings = cache(async (): Promise<AppSettings> => {
+  try {
+    return await fetchAppSettingsCached();
   } catch {
     return DEFAULT_APP_SETTINGS;
   }
+});
+
+async function fetchActiveTicketingEventRaw(): Promise<EventWithSessions | null> {
+  const supabase = getPublicSupabaseClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("events")
+    .select(
+      `
+      id,
+      title,
+      slug,
+      synopsis,
+      director,
+      poster_url,
+      venue,
+      status,
+      production_id,
+      created_at,
+      event_sessions (
+        id,
+        event_id,
+        session_name,
+        session_datetime,
+        is_active,
+        created_at,
+        ticket_tiers (
+          id,
+          session_id,
+          name,
+          price,
+          quota,
+          reserved_count,
+          sold_count,
+          partner_count,
+          is_open,
+          created_at
+        )
+      )
+    `
+    )
+    .eq("status", "published")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data || data.length === 0) {
+    return null;
+  }
+
+  const normalized = (data as unknown as RawEventRow[])
+    .map(normalizeEventRow)
+    .filter((event) => event.sessions.length > 0);
+
+  if (normalized.length === 0) return null;
+
+  const nowMs = Date.now();
+  // Prioritaskan event dengan sesi aktif terdekat yang masih memiliki tier terbuka
+  const sorted = [...normalized].sort((a, b) => {
+    if (a.has_open_tiers !== b.has_open_tiers) {
+      return a.has_open_tiers ? -1 : 1;
+    }
+    const aTime = a.next_session_datetime ? new Date(a.next_session_datetime).getTime() : Infinity;
+    const bTime = b.next_session_datetime ? new Date(b.next_session_datetime).getTime() : Infinity;
+    const aUpcoming = aTime >= nowMs;
+    const bUpcoming = bTime >= nowMs;
+    if (aUpcoming !== bUpcoming) {
+      return aUpcoming ? -1 : 1;
+    }
+    return aTime - bTime;
+  });
+
+  return sorted[0] ?? null;
 }
 
+const fetchHasPublishedTicketingEventCached = unstable_cache(
+  async (): Promise<boolean> => {
+    const supabase = getPublicSupabaseClient();
+    if (!supabase) return false;
+
+    const { data, error } = await supabase
+      .from("events")
+      .select("id")
+      .eq("status", "published")
+      .limit(1);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return Boolean(data && data.length > 0);
+  },
+  ["public-has-published-event"],
+  { revalidate: 60, tags: [PUBLIC_CACHE_TAGS.events] }
+);
+
 /**
- * Mengambil 1 pementasan aktif untuk mode adaptif Beranda (dan penanda header).
+ * Pemeriksaan ringan apakah ada pementasan berstatus published (tanpa RPC mutasi)
+ * untuk penanda navigasi di Header pada seluruh halaman publik.
+ */
+export const hasPublishedTicketingEvent = cache(async (): Promise<boolean> => {
+  try {
+    return await fetchHasPublishedTicketingEventCached();
+  } catch {
+    return false;
+  }
+});
+
+const fetchActiveTicketingEventCached = unstable_cache(
+  async (): Promise<EventWithSessions | null> => fetchActiveTicketingEventRaw(),
+  ["public-active-ticketing-event"],
+  { revalidate: 60, tags: [PUBLIC_CACHE_TAGS.events] }
+);
+
+/**
+ * Mengambil 1 pementasan aktif secara ter-cache untuk slot Beranda (tanpa RPC write).
+ */
+export const getCachedActiveTicketingEvent = cache(
+  async (): Promise<EventWithSessions | null> => {
+    try {
+      return await fetchActiveTicketingEventCached();
+    } catch {
+      return null;
+    }
+  }
+);
+
+/**
+ * Mengambil 1 pementasan aktif langsung untuk halaman tiketing.
  * Menjalankan `expire_pending_bookings()` secara best-effort terlebih dahulu
  * agar sisa kuota selalu akurat.
  */
 export async function getActiveTicketingEvent(): Promise<EventWithSessions | null> {
-  const supabase = getPublicSupabaseClient();
-  if (!supabase) return null;
-
   try {
     await createAdminClient().rpc("expire_pending_bookings");
   } catch {
@@ -222,72 +371,7 @@ export async function getActiveTicketingEvent(): Promise<EventWithSessions | nul
   }
 
   try {
-    const { data, error } = await supabase
-      .from("events")
-      .select(
-        `
-        id,
-        title,
-        slug,
-        synopsis,
-        director,
-        poster_url,
-        venue,
-        status,
-        production_id,
-        created_at,
-        event_sessions (
-          id,
-          event_id,
-          session_name,
-          session_datetime,
-          is_active,
-          created_at,
-          ticket_tiers (
-            id,
-            session_id,
-            name,
-            price,
-            quota,
-            reserved_count,
-            sold_count,
-            partner_count,
-            is_open,
-            created_at
-          )
-        )
-      `
-      )
-      .eq("status", "published")
-      .order("created_at", { ascending: false });
-
-    if (error || !data || data.length === 0) {
-      return null;
-    }
-
-    const normalized = (data as unknown as RawEventRow[])
-      .map(normalizeEventRow)
-      .filter((event) => event.sessions.length > 0);
-
-    if (normalized.length === 0) return null;
-
-    const nowMs = Date.now();
-    // Prioritaskan event dengan sesi aktif terdekat yang masih memiliki tier terbuka
-    const sorted = [...normalized].sort((a, b) => {
-      if (a.has_open_tiers !== b.has_open_tiers) {
-        return a.has_open_tiers ? -1 : 1;
-      }
-      const aTime = a.next_session_datetime ? new Date(a.next_session_datetime).getTime() : Infinity;
-      const bTime = b.next_session_datetime ? new Date(b.next_session_datetime).getTime() : Infinity;
-      const aUpcoming = aTime >= nowMs;
-      const bUpcoming = bTime >= nowMs;
-      if (aUpcoming !== bUpcoming) {
-        return aUpcoming ? -1 : 1;
-      }
-      return aTime - bTime;
-    });
-
-    return sorted[0] ?? null;
+    return await fetchActiveTicketingEventRaw();
   } catch {
     return null;
   }
@@ -357,70 +441,114 @@ export interface GetProductionsOptions {
   limit?: number;
 }
 
-export async function getProductions(
-  options: GetProductionsOptions = {}
-): Promise<Production[]> {
-  const supabase = getPublicSupabaseClient();
-  if (!supabase) return [];
+const fetchProductionsCached = unstable_cache(
+  async (
+    category: ProgramCategory | null,
+    featuredOnly: boolean,
+    limit: number | null
+  ): Promise<Production[]> => {
+    const supabase = getPublicSupabaseClient();
+    if (!supabase) return [];
 
-  try {
     let query = supabase
       .from("productions")
       .select("*")
       .order("year", { ascending: false })
       .order("created_at", { ascending: false });
 
-    if (options.category) {
-      query = query.eq("program_category", options.category);
+    if (category) {
+      query = query.eq("program_category", category);
     }
 
-    if (options.featuredOnly) {
+    if (featuredOnly) {
       query = query.eq("is_featured", true);
     }
 
-    if (options.limit && options.limit > 0) {
-      query = query.limit(options.limit);
+    if (limit && limit > 0) {
+      query = query.limit(limit);
     }
 
     const { data, error } = await query;
-    if (error || !data) return [];
+    if (error) {
+      throw new Error(error.message);
+    }
+    if (!data) return [];
 
     return data.map((row) => ({
       ...row,
       documentation_images: normalizeStringArray(row.documentation_images),
     }));
-  } catch {
-    return [];
+  },
+  ["public-productions"],
+  { revalidate: 300, tags: [PUBLIC_CACHE_TAGS.productions] }
+);
+
+const getProductionsDeduped = cache(
+  async (
+    category: ProgramCategory | null,
+    featuredOnly: boolean,
+    limit: number | null
+  ): Promise<Production[]> => {
+    try {
+      return await fetchProductionsCached(category, featuredOnly, limit);
+    } catch {
+      return [];
+    }
   }
+);
+
+export async function getProductions(
+  options: GetProductionsOptions = {}
+): Promise<Production[]> {
+  return getProductionsDeduped(
+    options.category ?? null,
+    Boolean(options.featuredOnly),
+    options.limit && options.limit > 0 ? options.limit : null
+  );
 }
 
-export async function getProductionBySlug(slug: string): Promise<Production | null> {
-  const supabase = getPublicSupabaseClient();
-  if (!supabase || !slug.trim()) return null;
+const fetchProductionBySlugCached = unstable_cache(
+  async (cleanSlug: string): Promise<Production | null> => {
+    const supabase = getPublicSupabaseClient();
+    if (!supabase || !cleanSlug) return null;
 
-  try {
     const { data, error } = await supabase
       .from("productions")
       .select("*")
-      .eq("slug", slug.trim())
+      .eq("slug", cleanSlug)
       .maybeSingle();
 
-    if (error || !data) return null;
+    if (error) {
+      throw new Error(error.message);
+    }
+    if (!data) return null;
 
     return {
       ...data,
       documentation_images: normalizeStringArray(data.documentation_images),
     };
-  } catch {
-    return null;
+  },
+  ["public-production-by-slug"],
+  { revalidate: 300, tags: [PUBLIC_CACHE_TAGS.productions] }
+);
+
+export const getProductionBySlug = cache(
+  async (slug: string): Promise<Production | null> => {
+    const cleanSlug = slug.trim();
+    if (!cleanSlug) return null;
+    try {
+      return await fetchProductionBySlugCached(cleanSlug);
+    } catch {
+      return null;
+    }
   }
-}
+);
 
-export async function getTeamMembers(periodLabel = "2025/2026"): Promise<TeamMember[]> {
-  const supabase = getPublicSupabaseClient();
-  if (!supabase) return [];
+const fetchTeamMembersCached = unstable_cache(
+  async (periodLabel: string): Promise<TeamMember[]> => {
+    const supabase = getPublicSupabaseClient();
+    if (!supabase) return [];
 
-  try {
     const { data, error } = await supabase
       .from("team_members")
       .select("*")
@@ -428,7 +556,11 @@ export async function getTeamMembers(periodLabel = "2025/2026"): Promise<TeamMem
       .order("display_order", { ascending: true })
       .order("name", { ascending: true });
 
-    if (error || !data) return [];
+    if (error) {
+      throw new Error(error.message);
+    }
+    if (!data) return [];
+
     return data.map((row) => ({
       ...row,
       entry_type: row.entry_type === "group" ? "group" : "individual",
@@ -438,16 +570,26 @@ export async function getTeamMembers(periodLabel = "2025/2026"): Promise<TeamMem
       photo_focus_y:
         typeof row.photo_focus_y === "number" ? row.photo_focus_y : 22,
     }));
-  } catch {
-    return [];
+  },
+  ["public-team-members"],
+  { revalidate: 300, tags: [PUBLIC_CACHE_TAGS.team] }
+);
+
+export const getTeamMembers = cache(
+  async (periodLabel = "2025/2026"): Promise<TeamMember[]> => {
+    try {
+      return await fetchTeamMembersCached(periodLabel);
+    } catch {
+      return [];
+    }
   }
-}
+);
 
-export async function getActiveAnnouncements(limit?: number): Promise<Announcement[]> {
-  const supabase = getPublicSupabaseClient();
-  if (!supabase) return [];
+const fetchActiveAnnouncementsCached = unstable_cache(
+  async (limit: number | null): Promise<Announcement[]> => {
+    const supabase = getPublicSupabaseClient();
+    if (!supabase) return [];
 
-  try {
     let query = supabase
       .from("announcements")
       .select("*")
@@ -459,18 +601,32 @@ export async function getActiveAnnouncements(limit?: number): Promise<Announceme
     }
 
     const { data, error } = await query;
-    if (error || !data) return [];
-    return data;
-  } catch {
-    return [];
+    if (error) {
+      throw new Error(error.message);
+    }
+    return data ?? [];
+  },
+  ["public-active-announcements"],
+  { revalidate: 300, tags: [PUBLIC_CACHE_TAGS.announcements] }
+);
+
+export const getActiveAnnouncements = cache(
+  async (limit?: number): Promise<Announcement[]> => {
+    try {
+      return await fetchActiveAnnouncementsCached(
+        limit && limit > 0 ? limit : null
+      );
+    } catch {
+      return [];
+    }
   }
-}
+);
 
-export async function getAchievements(): Promise<Achievement[]> {
-  const supabase = getPublicSupabaseClient();
-  if (!supabase) return [];
+const fetchAchievementsCached = unstable_cache(
+  async (): Promise<Achievement[]> => {
+    const supabase = getPublicSupabaseClient();
+    if (!supabase) return [];
 
-  try {
     const { data, error } = await supabase
       .from("achievements")
       .select("*")
@@ -478,18 +634,28 @@ export async function getAchievements(): Promise<Achievement[]> {
       .order("display_order", { ascending: true })
       .order("created_at", { ascending: false });
 
-    if (error || !data) return [];
-    return data;
+    if (error) {
+      throw new Error(error.message);
+    }
+    return data ?? [];
+  },
+  ["public-achievements"],
+  { revalidate: 300, tags: [PUBLIC_CACHE_TAGS.achievements] }
+);
+
+export const getAchievements = cache(async (): Promise<Achievement[]> => {
+  try {
+    return await fetchAchievementsCached();
   } catch {
     return [];
   }
-}
+});
 
-export async function getGalleryPhotos(limit?: number): Promise<GalleryPhoto[]> {
-  const supabase = getPublicSupabaseClient();
-  if (!supabase) return [];
+const fetchGalleryPhotosCached = unstable_cache(
+  async (limit: number | null): Promise<GalleryPhoto[]> => {
+    const supabase = getPublicSupabaseClient();
+    if (!supabase) return [];
 
-  try {
     let query = supabase
       .from("gallery_photos")
       .select("*")
@@ -501,12 +667,26 @@ export async function getGalleryPhotos(limit?: number): Promise<GalleryPhoto[]> 
     }
 
     const { data, error } = await query;
-    if (error || !data) return [];
-    return data;
-  } catch {
-    return [];
+    if (error) {
+      throw new Error(error.message);
+    }
+    return data ?? [];
+  },
+  ["public-gallery-photos"],
+  { revalidate: 300, tags: [PUBLIC_CACHE_TAGS.gallery] }
+);
+
+export const getGalleryPhotos = cache(
+  async (limit?: number): Promise<GalleryPhoto[]> => {
+    try {
+      return await fetchGalleryPhotosCached(
+        limit && limit > 0 ? limit : null
+      );
+    } catch {
+      return [];
+    }
   }
-}
+);
 
 export async function getHomePageData(): Promise<HomePageData> {
   const [activeEvent, featuredProductions, announcements, settings] = await Promise.all([

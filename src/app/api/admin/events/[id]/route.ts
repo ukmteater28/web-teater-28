@@ -1,6 +1,8 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import * as z from "zod";
 import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { PUBLIC_CACHE_TAGS } from "@/lib/queries/public";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { eventUpdateSchema } from "@/lib/validations/admin";
 
@@ -73,6 +75,8 @@ export async function PATCH(
     );
   }
 
+  revalidateTag(PUBLIC_CACHE_TAGS.events, "max");
+
   return NextResponse.json(
     { ok: true, event: data },
     { status: 200, headers: NO_STORE_HEADERS }
@@ -109,6 +113,8 @@ export async function DELETE(
       { status: isRestrict ? 409 : 500, headers: NO_STORE_HEADERS }
     );
   }
+
+  revalidateTag(PUBLIC_CACHE_TAGS.events, "max");
 
   return NextResponse.json({ ok: true }, { status: 200, headers: NO_STORE_HEADERS });
 }

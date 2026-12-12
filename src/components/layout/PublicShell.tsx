@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
-import { getActiveTicketingEvent } from "@/lib/queries/public";
+import { hasPublishedTicketingEvent } from "@/lib/queries/public";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ScrollProgressHairline } from "@/components/layout/ScrollProgressHairline";
@@ -22,7 +22,7 @@ async function HeaderWithActiveEvent({
   const resolvedHasActiveEvent =
     typeof overrideHasActiveEvent === "boolean"
       ? overrideHasActiveEvent
-      : Boolean(await getActiveTicketingEvent());
+      : await hasPublishedTicketingEvent();
 
   return <SiteHeader hasActiveEvent={resolvedHasActiveEvent} />;
 }

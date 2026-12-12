@@ -1,6 +1,8 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import * as z from "zod";
 import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { PUBLIC_CACHE_TAGS } from "@/lib/queries/public";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sessionCreateSchema } from "@/lib/validations/admin";
 
@@ -76,6 +78,8 @@ export async function POST(request: Request) {
     }
     createdTier = tierData;
   }
+
+  revalidateTag(PUBLIC_CACHE_TAGS.events, "max");
 
   return NextResponse.json(
     { ok: true, session: data, tier: createdTier },

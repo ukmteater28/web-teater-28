@@ -1,6 +1,8 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import * as z from "zod";
 import { requireAdminApi } from "@/lib/auth/admin-guard";
+import { PUBLIC_CACHE_TAGS } from "@/lib/queries/public";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { appSettingsUpdateSchema } from "@/lib/validations/admin";
 
@@ -61,6 +63,8 @@ export async function PATCH(request: Request) {
       { status: 500, headers: NO_STORE_HEADERS }
     );
   }
+
+  revalidateTag(PUBLIC_CACHE_TAGS.settings, "max");
 
   return NextResponse.json(
     { ok: true, settings: data },
